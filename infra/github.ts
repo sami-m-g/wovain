@@ -1,6 +1,5 @@
 // wovain's repository, github.com/sami-m-g/wovain: where the code lives and
-// GitHub Actions runs CI (.github/workflows). main and the release branch
-// change only through a pull request whose checks pass (ci.yml), and
+// GitHub Actions runs CI (.github/workflows). main changes only through a pull request whose checks pass (ci.yml), and
 // deploy.yml reaches Google Cloud through Workload Identity Federation as the
 // accounts in the Actions variables below: production from the `Production`
 // environment on main, after approval (docs/adr/0004-release-branch.md), and
@@ -73,8 +72,6 @@ export const environmentVariables = (
 export const REPOSITORY = "wovain";
 
 interface SettingsArgs {
-  // The branch production deploys from, e.g. `release/transcend`.
-  releaseBranch: string;
   // GitGuardian's incidents:write token (.github/workflows/gitguardian-ignore.yml),
   // from the `gitguardian-api-key` stack secret. Left out, no secret is declared.
   gitguardianApiKey?: pulumi.Input<string> | undefined;
@@ -95,12 +92,11 @@ interface EnvironmentArgs {
   releaseReviewerIds: number[];
 }
 
-// The repository, its default branch's and release branch's rulesets, the
+// The repository, its default branch's ruleset, the
 // Dependabot label and the repository secret: the `github` stack's.
 export const repositorySettings = ({
   gitguardianApiKey,
   releasePleaseToken,
-  releaseBranch,
 }: SettingsArgs) => {
   // Adopted with `pulumi import` (infra/README.md), never deleted: protected
   // and retained, so removing it from the program or `pulumi up` can't
@@ -186,36 +182,6 @@ export const repositorySettings = ({
     canApprovePullRequestReviews: false,
     defaultWorkflowPermissions: "read",
     repository: repository.name,
-  });
-
-  // The release branch production deploys from (docs/adr/0004-release-branch.md):
-  // the same protection as main, with only `verify` required (infra/ is
-  // applied from main, so the release branch's `infra` check means nothing).
-  new github.RepositoryRuleset("release", {
-    conditions: {
-      refName: { excludes: [], includes: [`refs/heads/${releaseBranch}`] },
-    },
-    enforcement: "active",
-    name: "release",
-    repository: repository.name,
-    rules: {
-      deletion: true,
-      nonFastForward: true,
-      pullRequest: {
-        dismissStaleReviewsOnPush: false,
-        requireCodeOwnerReview: false,
-        requireLastPushApproval: false,
-        requiredApprovingReviewCount: 0,
-        requiredReviewThreadResolution: false,
-      },
-      requiredStatusChecks: {
-        requiredChecks: [
-          { context: "verify", integrationId: GITHUB_ACTIONS_APP_ID },
-        ],
-        strictRequiredStatusChecksPolicy: false,
-      },
-    },
-    target: "branch",
   });
 
   // The label .github/dependabot.yml puts on every update pull request;

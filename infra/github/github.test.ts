@@ -52,7 +52,6 @@ test("the github program declares the repository's own resources only", async ()
       REPOSITORY,
       "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates::wovain",
       MAIN,
-      "github:index/repositoryRuleset:RepositoryRuleset::release",
       "github:index/issueLabel:IssueLabel::dependencies",
       "github:index/actionsSecret:ActionsSecret::GITGUARDIAN_API_KEY",
       "github:index/actionsSecret:ActionsSecret::RELEASE_PLEASE_TOKEN",
