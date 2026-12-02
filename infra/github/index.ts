@@ -1,6 +1,6 @@
 // The GitHub repository sami-m-g/wovain (../github.ts, repositorySettings):
-// its merge settings (auto-merge, branch deleted on merge), the main and
-// release rulesets, the Dependabot label and the GitGuardian secret, plus
+// its merge settings (auto-merge, branch deleted on merge), the main
+// ruleset, the Dependabot label and the GitGuardian secret, plus
 // the `github-infrastructure` environment this stack's own CI job runs in
 // (infra/bootstrap/github.ts).
 //
@@ -25,8 +25,6 @@ const config = new pulumi.Config();
 
 repositorySettings({
   gitguardianApiKey: config.getSecret("gitguardian-api-key"),
-  releaseBranch: config.require("releaseBranch"),
-  releasePleaseToken: config.getSecret("release-please-token"),
 });
 // Google trusts infra-github only from jobs in this environment, on main.
 mainOnlyEnvironment("github-infrastructure", REPOSITORY);

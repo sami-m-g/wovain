@@ -22,10 +22,6 @@ on:
       - "docs/**"
       - "founder/**"
       - "openspec/**"
-      # A release pull request only moves the version.
-      - ".release-please-manifest.json"
-      - "version.txt"
-      - ".github/backfill-releases.pending"
 
 permissions:
   contents: read

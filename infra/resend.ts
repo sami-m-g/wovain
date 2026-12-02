@@ -63,7 +63,6 @@ const domainProvider: pulumi.dynamic.ResourceProvider<
     // A fixed host; id is the domain id Resend returned at create, from
     // Pulumi state, and is encoded so it stays one path segment.
     const url = `https://api.resend.com/domains/${encodeURIComponent(id)}`;
-    // nosemgrep
     const response = await fetch(url, {
       headers: { authorization: `Bearer ${props.apiKey}` },
       method: "DELETE",
@@ -196,7 +195,6 @@ const apiKeyProvider: pulumi.dynamic.ResourceProvider<
   async delete(id, props) {
     // A fixed host; id is the key id Resend returned at create.
     const url = `https://api.resend.com/api-keys/${encodeURIComponent(id)}`;
-    // nosemgrep
     const response = await fetch(url, {
       headers: { authorization: `Bearer ${props.apiKey}` },
       method: "DELETE",
@@ -265,7 +263,6 @@ const setTracking = async (
     "apiKey" | "clickTracking" | "domainId" | "openTracking"
   >
 ) => {
-  // nosemgrep
   const response = await fetch(domainUrl(inputs.domainId), {
     body: JSON.stringify({
       click_tracking: inputs.clickTracking,
@@ -285,7 +282,6 @@ const setTracking = async (
 };
 
 const readTracking = async (apiKey: string, domainId: string) => {
-  // nosemgrep
   const response = await fetch(domainUrl(domainId), {
     headers: { authorization: `Bearer ${apiKey}` },
   });
