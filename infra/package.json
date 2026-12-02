@@ -11,6 +11,7 @@
   "dependencies": {
     "@pulumi/gcp": "10.1.1",
     "@pulumi/github": "6.15.0",
+    "@pulumi/neon": "file:sdks/neon",
     "@pulumi/posthog": "file:sdks/posthog",
     "@pulumi/pulumi": "3.270.0",
     "@pulumi/random": "4.21.4",

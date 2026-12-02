@@ -146,6 +146,14 @@ In this order. Each step deletes data: export anything you want to keep first (n
 4. **Deploy main**: the merge in step 2 starts a `deploy` run that waits in `Production`; approve it only after step 3, so main's build starts with main's settings (or run it by hand on main then). nebius.wovain.com redirects only once this build is live.
 5. **By hand**, since no stack holds them: delete App Hosting's image repository (`gcloud artifacts repositories delete firebaseapphosting-images --location us-central1`); delete the `release/transcend` branch and its `release` ruleset (the `github` stack's `releaseBranch`); and close next's and nebius's own provider accounts: their Inngest environments, Polar sandbox organizations, Google OAuth clients, Meta apps and Telegram bots.
 
+## Moving to Neon (one time)
+
+Production's Postgres moves from Cloud SQL (about $11 a month) to Neon's free plan (0.5 GB; the database is about 200 MB), in the Neon-native `wovain` organization (`wovain:neonOrgId`), with an organization API key in the `neon:apiKey` stack secret. `neon.ts` declares the project, through Neon's Terraform provider (`Pulumi.yaml` says why it is `kislerdm/neon` 0.18.0).
+
+1. **Create** (this change): `pulumi up` of `prod` creates the empty Neon project; nothing reads it yet.
+2. **Copy**: pause writes, `pg_dump --format=custom --no-owner --no-acl` from Cloud SQL through `cloud-sql-proxy`, then `pg_restore --no-owner --no-acl` into Neon.
+3. **Switch** (the next change): `database-url` takes Neon's connection string, Cloud Run and `deploy.yml` drop the Cloud SQL socket, and the instance is retired in `policy/retired.ts`, so the next `up` deletes it.
+
 ## PostHog (`posthog/`)
 
 `posthog/program.ts` manages the PostHog project with PostHog's official Terraform provider, bridged into Pulumi (`packages:` in `Pulumi.yaml`; PostHog publishes no Pulumi package). `pulumi install` generates its SDK in `sdks/posthog` (gitignored). It declares:

@@ -18,5 +18,6 @@ export const STATEFUL = new Set([
   "gcp:sql/databaseInstance:DatabaseInstance",
   "gcp:storage/bucket:Bucket",
   "github:index/repository:Repository",
+  "neon:index/project:Project",
   "posthog:index/project:Project",
 ]);
