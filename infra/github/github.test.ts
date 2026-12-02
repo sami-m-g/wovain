@@ -15,10 +15,7 @@ pulumi.runtime.setAllConfig(
     "github:token": "placeholder",
     "wovain-github:gitguardian-api-key": "placeholder",
   },
-  [
-    "github:token",
-    "wovain-github:gitguardian-api-key",
-  ]
+  ["github:token", "wovain-github:gitguardian-api-key"]
 );
 
 const registered: string[] = [];
