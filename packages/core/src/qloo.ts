@@ -545,7 +545,6 @@ export const createQloo = ({ apiKey, baseURL }: QlooConfig) => {
             const reply = await fetch(
               // Qloo's configured base URL; path is one of this file's
               // literals and query is encoded, so no input picks the host.
-              // nosemgrep
               new URL(`${path}?${new URLSearchParams(query)}`, baseURL),
               {
                 headers: { Accept: "application/json", "X-Api-Key": key },

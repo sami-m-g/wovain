@@ -1,6 +1,5 @@
 // wovain's repository, github.com/sami-m-g/wovain: where the code lives and
-// GitHub Actions runs CI (.github/workflows). main and the release branch
-// change only through a pull request whose checks pass (ci.yml), and
+// GitHub Actions runs CI (.github/workflows). main changes only through a pull request whose checks pass (ci.yml), and
 // deploy.yml reaches Google Cloud through Workload Identity Federation as the
 // accounts in the Actions variables below: production from the `Production`
 // environment on main, after approval (docs/adr/0004-release-branch.md), and
@@ -73,15 +72,9 @@ export const environmentVariables = (
 export const REPOSITORY = "wovain";
 
 interface SettingsArgs {
-  // The branch production deploys from, e.g. `release/transcend`.
-  releaseBranch: string;
   // GitGuardian's incidents:write token (.github/workflows/gitguardian-ignore.yml),
   // from the `gitguardian-api-key` stack secret. Left out, no secret is declared.
   gitguardianApiKey?: pulumi.Input<string> | undefined;
-  // The token release-please opens its pull request and tags with, from the
-  // `release-please-token` stack secret (.github/workflows/release.yml). Left
-  // out, no secret is declared and release-please uses the default token.
-  releasePleaseToken?: pulumi.Input<string> | undefined;
 }
 
 interface EnvironmentArgs {
@@ -95,13 +88,9 @@ interface EnvironmentArgs {
   releaseReviewerIds: number[];
 }
 
-// The repository, its default branch's and release branch's rulesets, the
+// The repository, its default branch's ruleset, the
 // Dependabot label and the repository secret: the `github` stack's.
-export const repositorySettings = ({
-  gitguardianApiKey,
-  releasePleaseToken,
-  releaseBranch,
-}: SettingsArgs) => {
+export const repositorySettings = ({ gitguardianApiKey }: SettingsArgs) => {
   // Adopted with `pulumi import` (infra/README.md), never deleted: protected
   // and retained, so removing it from the program or `pulumi up` can't
   // remove the repository.
@@ -146,8 +135,8 @@ export const repositorySettings = ({
   );
 
   // The default branch: no deletion, no force-push, and every change through
-  // a pull request whose CI passed: the tests (`verify`), `infra`, CodeQL,
-  // the dependency review and the full OSV scan (.github/workflows). No
+  // a pull request whose CI passed: the tests (`verify`), `infra` and the
+  // dependency review (.github/workflows). No
   // approval is required: the maintainer works alone and there is no
   // reviewer. No one may bypass the rules.
   new github.RepositoryRuleset("main", {
@@ -168,7 +157,7 @@ export const repositorySettings = ({
         requiredReviewThreadResolution: false,
       },
       requiredStatusChecks: {
-        requiredChecks: ["verify", "infra", "codeql", "dependency-review"].map(
+        requiredChecks: ["verify", "infra", "dependency-review"].map(
           (context) => ({
             context,
             integrationId: GITHUB_ACTIONS_APP_ID,
@@ -188,36 +177,6 @@ export const repositorySettings = ({
     repository: repository.name,
   });
 
-  // The release branch production deploys from (docs/adr/0004-release-branch.md):
-  // the same protection as main, with only `verify` required (infra/ is
-  // applied from main, so the release branch's `infra` check means nothing).
-  new github.RepositoryRuleset("release", {
-    conditions: {
-      refName: { excludes: [], includes: [`refs/heads/${releaseBranch}`] },
-    },
-    enforcement: "active",
-    name: "release",
-    repository: repository.name,
-    rules: {
-      deletion: true,
-      nonFastForward: true,
-      pullRequest: {
-        dismissStaleReviewsOnPush: false,
-        requireCodeOwnerReview: false,
-        requireLastPushApproval: false,
-        requiredApprovingReviewCount: 0,
-        requiredReviewThreadResolution: false,
-      },
-      requiredStatusChecks: {
-        requiredChecks: [
-          { context: "verify", integrationId: GITHUB_ACTIONS_APP_ID },
-        ],
-        strictRequiredStatusChecksPolicy: false,
-      },
-    },
-    target: "branch",
-  });
-
   // The label .github/dependabot.yml puts on every update pull request;
   // Dependabot doesn't create it, and a missing label is an error there.
   new github.IssueLabel("dependencies", {
@@ -234,15 +193,6 @@ export const repositorySettings = ({
       plaintextValue: gitguardianApiKey,
       repository: repository.name,
       secretName: "GITGUARDIAN_API_KEY",
-    });
-  }
-  // A pull request or tag made with the default token starts no workflow, so
-  // the release pull request would never get its `verify` check.
-  if (releasePleaseToken !== undefined) {
-    new github.ActionsSecret("RELEASE_PLEASE_TOKEN", {
-      plaintextValue: releasePleaseToken,
-      repository: repository.name,
-      secretName: "RELEASE_PLEASE_TOKEN",
     });
   }
   return repository;

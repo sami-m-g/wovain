@@ -113,7 +113,6 @@ export const createMetaInterests = ({
         });
         // The configured Graph base; the query is encoded, so no input
         // picks the host.
-        // nosemgrep
         const response = await fetch(`${graphUrl}/search?${params}`, {
           headers: { Accept: "application/json" },
           signal: AbortSignal.timeout(TIMEOUT_MS),

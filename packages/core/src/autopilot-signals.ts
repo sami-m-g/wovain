@@ -257,7 +257,6 @@ export const createSignals = ({
         });
         // Qloo's configured base URL and a literal path; the query is
         // encoded, so no input picks the host.
-        // nosemgrep
         const response = await fetch(
           new URL(`/v2/insights?${query}`, qloo.baseURL),
           {

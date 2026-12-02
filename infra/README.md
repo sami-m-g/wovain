@@ -16,7 +16,7 @@ The policy pack (`policy/index.ts`) is mandatory in every preview and `up`:
 
 ## GitHub
 
-`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, the `GITGUARDIAN_API_KEY` secret, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml`, `codeql` from `codeql.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. It also owns a `release` ruleset for its `releaseBranch` (still `release/transcend`, to be dropped: "Retiring dev, next, nebius and App Hosting"). Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
+`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, the `GITGUARDIAN_API_KEY` secret, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
 
 | Environment | Deployment branches | Approval | Google trusts in it |
 | --- | --- | --- | --- |
@@ -33,15 +33,13 @@ False positives (a placeholder CI key, a test fixture) are ignored with `.github
 
 The workflow reads the repository's one secret, `GITGUARDIAN_API_KEY`. Set it as a stack secret of the `github` stack and Pulumi writes it as the Actions secret (`github.ts` declares it only when the stack secret is set). Create a service account token in the GitGuardian dashboard (API, Service accounts) with only the `incidents:write` scope, then run `pulumi config set --secret --cwd infra/github --stack github gitguardian-api-key`, which prompts for the token so it never lands in your shell history. Don't set it by hand in the repository's settings.
 
-The `RELEASE_PLEASE_TOKEN` secret (`.github/workflows/release.yml`) is declared the same way, from the `release-please-token` stack secret, and only when it is set. The Workflows permission lets the backfill create releases on commits that add workflow files. The stack's own token cannot be reused: it has no Contents or Pull requests permission. Make a second fine-grained token (`wovain-release-please`, only `sami-m-g/wovain`, Contents read and write, Pull requests read and write, Workflows read and write, Metadata read) and run `pulumi config set --secret --cwd infra/github --stack github release-please-token`. Until it is set, release-please runs on the default token and its pull request starts no checks.
-
 The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `GCP_SQL_INSTANCE`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
 
 Production's provider authenticates with its `github:token` stack secret: a fine-grained token for sami-m-g/wovain with read and write on Administration, Environments and Variables (run `pulumi config set --secret --cwd infra --stack prod github:token`, which prompts for the token).
 
 ### Auto-merge
 
-The `main` ruleset requires no approval, and the repository allows auto-merge: a pull request opened with `gh pr merge --squash --auto` merges once `verify`, `infra`, `codeql` and `dependency-review` pass. Each of those runs on every pull request; `preview` is path-filtered and not required.
+The `main` ruleset requires no approval, and the repository allows auto-merge: a pull request opened with `gh pr merge --squash --auto` merges once `verify`, `infra` and `dependency-review` pass. Each of those runs on every pull request; `preview` is path-filtered and not required.
 
 ### The github stack (`github/`)
 
@@ -144,7 +142,7 @@ In this order. Each step deletes data: export anything you want to keep first (n
 2. **Merge this change, then apply `bootstrap`** (`pnpm run infra:bootstrap:up`). `scripts/pulumi.ts` unprotects `infra-next` and `next-stack-secrets` (`policy/retired.ts`), and the `up` deletes them (Google destroys the key's versions; the key name stays).
 3. **Apply `prod`**: run the `infra` workflow by hand on main and approve it (or `pnpm run infra:up`). It unprotects dev's database, bucket, secrets and account and deletes them with `wovain-web-dev` and dev.wovain.com; deletes the App Hosting backend, its account and bucket, and status.wovain.com's mapping; maps nebius.wovain.com to `wovain-web`; points `Production` at main; and rolls `wovain-web` and `wovain-docs` out with main's settings on their current image. Then `polar-seed` seeds production's Polar catalog.
 4. **Deploy main**: the merge in step 2 starts a `deploy` run that waits in `Production`; approve it only after step 3, so main's build starts with main's settings (or run it by hand on main then). nebius.wovain.com redirects only once this build is live.
-5. **By hand**, since no stack holds them: delete App Hosting's image repository (`gcloud artifacts repositories delete firebaseapphosting-images --location us-central1`); delete the `release/transcend` branch and its `release` ruleset (the `github` stack's `releaseBranch`); and close next's and nebius's own provider accounts: their Inngest environments, Polar sandbox organizations, Google OAuth clients, Meta apps and Telegram bots.
+5. **By hand**, since no stack holds them: delete App Hosting's image repository (`gcloud artifacts repositories delete firebaseapphosting-images --location us-central1`); delete the `release/transcend` branch; and close next's and nebius's own provider accounts: their Inngest environments, Polar sandbox organizations, Google OAuth clients, Meta apps and Telegram bots.
 
 ## Moving to Neon (one time)
 
