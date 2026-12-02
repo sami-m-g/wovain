@@ -32,7 +32,7 @@ Ultracite (Oxlint and Oxfmt) formats and lints the code. Run `pnpm exec ultracit
 - A new feature needs tests, and a bug fix needs a test that fails without the fix. Put them beside the code; the suites run with Vitest (`pnpm test`).
 - A change that cannot be tested automatically says why in the pull request.
 - Before you push, run `pnpm run check`, `pnpm run check-types`, `pnpm run knip`, `pnpm run spec:validate` and `pnpm test`.
-- CI must pass. The required checks on `main` are `verify`, `infra`, `codeql` and `dependency-review`; a pull request is not merged while one of them fails.
+- CI must pass. The required checks on `main` are `verify`, `infra` and `dependency-review`; a pull request is not merged while one of them fails.
 - Dependency, license and secret scans run on every pull request. A change must not add a dependency with a known high-severity vulnerability.
 
 ## Review

@@ -14,7 +14,6 @@ export const requireSession = async (locale: Locale, next: string) => {
   if (!session?.user) {
     // A fixed path on this site; the login form only follows a destination
     // that starts with /dashboard (auth-providers.tsx).
-    // nosemgrep
     return redirect({
       href: { pathname: "/login", query: { redirectTo: next } },
       locale,

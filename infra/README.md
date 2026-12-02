@@ -16,7 +16,7 @@ The policy pack (`policy/index.ts`) is mandatory in every preview and `up`:
 
 ## GitHub
 
-`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, the `GITGUARDIAN_API_KEY` secret, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml`, `codeql` from `codeql.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
+`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, the `GITGUARDIAN_API_KEY` secret, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
 
 | Environment | Deployment branches | Approval | Google trusts in it |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Production's provider authenticates with its `github:token` stack secret: a fine
 
 ### Auto-merge
 
-The `main` ruleset requires no approval, and the repository allows auto-merge: a pull request opened with `gh pr merge --squash --auto` merges once `verify`, `infra`, `codeql` and `dependency-review` pass. Each of those runs on every pull request; `preview` is path-filtered and not required.
+The `main` ruleset requires no approval, and the repository allows auto-merge: a pull request opened with `gh pr merge --squash --auto` merges once `verify`, `infra` and `dependency-review` pass. Each of those runs on every pull request; `preview` is path-filtered and not required.
 
 ### The github stack (`github/`)
 

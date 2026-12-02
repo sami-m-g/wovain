@@ -28,7 +28,6 @@ const handleStart = async (
     });
     // The provider's consent page: the API builds it from the provider's
     // configured authorization endpoint, never from this request.
-    // nosemgrep
     return Response.redirect(authorizationUrl, 302);
   } catch (error) {
     if (!(error instanceof ORPCError)) {

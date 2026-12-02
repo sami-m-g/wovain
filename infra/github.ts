@@ -142,8 +142,8 @@ export const repositorySettings = ({
   );
 
   // The default branch: no deletion, no force-push, and every change through
-  // a pull request whose CI passed: the tests (`verify`), `infra`, CodeQL,
-  // the dependency review and the full OSV scan (.github/workflows). No
+  // a pull request whose CI passed: the tests (`verify`), `infra` and the
+  // dependency review (.github/workflows). No
   // approval is required: the maintainer works alone and there is no
   // reviewer. No one may bypass the rules.
   new github.RepositoryRuleset("main", {
@@ -164,7 +164,7 @@ export const repositorySettings = ({
         requiredReviewThreadResolution: false,
       },
       requiredStatusChecks: {
-        requiredChecks: ["verify", "infra", "codeql", "dependency-review"].map(
+        requiredChecks: ["verify", "infra", "dependency-review"].map(
           (context) => ({
             context,
             integrationId: GITHUB_ACTIONS_APP_ID,

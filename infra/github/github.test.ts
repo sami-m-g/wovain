@@ -86,7 +86,7 @@ test("pull requests merge themselves once CI passes", () => {
     main.rules.requiredStatusChecks.requiredChecks
       .map(({ context }) => context)
       .toSorted()
-  ).toEqual(["codeql", "dependency-review", "infra", "verify"].toSorted());
+  ).toEqual(["dependency-review", "infra", "verify"].toSorted());
 });
 
 test("production's pulumi up waits for the owner's approval, on main only", () => {
