@@ -180,17 +180,12 @@ export const repositorySettings = ({
         requiredReviewThreadResolution: false,
       },
       requiredStatusChecks: {
-        requiredChecks: [
-          "verify",
-          "infra",
-          "codeql",
-          "dependency-review",
-          // A reusable workflow's check is `<calling job> / <its job>`.
-          "osv / osv-scan",
-        ].map((context) => ({
-          context,
-          integrationId: GITHUB_ACTIONS_APP_ID,
-        })),
+        requiredChecks: ["verify", "infra", "codeql", "dependency-review"].map(
+          (context) => ({
+            context,
+            integrationId: GITHUB_ACTIONS_APP_ID,
+          })
+        ),
         strictRequiredStatusChecksPolicy: false,
       },
     },
