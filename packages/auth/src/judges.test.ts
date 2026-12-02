@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { createTestDb } from "@wovain/billing/testing";
 import type { Database } from "@wovain/db";
@@ -178,33 +176,6 @@ it("checks again on what the server says it is", () => {
   expect(
     liveRefusalOf("dev", { cloudSql: false, database: "wovain" })
   ).toBeUndefined();
-});
-
-const readInfra = (path: string) =>
-  readFileSync(new URL(`../../../infra/${path}`, import.meta.url), "utf-8");
-
-// The guard's names are infra's: a rename there must fail here.
-it("names production's and next's databases as infra declares them", () => {
-  const prod = readInfra("index.ts");
-  expect(prod).toContain(
-    `postgresInstance("postgres", "${PRODUCTION_DATABASE.instance}"`
-  );
-  expect(prod).toContain(
-    `{ instance: sql.name, name: "${PRODUCTION_DATABASE.database}" }`
-  );
-  expect(prod).toContain(`name: "${PRODUCTION_DATABASE.user}",`);
-  expect(prod).toContain(`"${PRODUCTION_DATABASE.secret}",`);
-  const next = readInfra("dev.ts");
-  expect(next).toMatch(
-    /postgresInstance\(`postgres-\$\{name\}`, `wovain-\$\{name\}`/u
-  );
-  expect(next).toMatch(/name: `wovain_\$\{name\}`/u);
-  expect(next).toContain('"database-url"');
-  expect(NEXT_DATABASE).toStrictEqual({
-    database: "wovain_next",
-    instance: "wovain-next",
-    secret: "database-url-next",
-  });
 });
 
 let db: Database;

@@ -6,4 +6,6 @@ config:
   wovain-bootstrap:githubRepository: sami-m-g/wovain
   wovain-bootstrap:githubRepositoryId: "1425760326"
   wovain-bootstrap:githubOwnerId: "106979416"
+  # Production deploys main (infra/Pulumi.prod.yaml).
+  wovain-bootstrap:releaseBranch: main
 encryptedkey: CiQAr5FKtQ4zTMyCeGACrbMFwFanPLxRyKEdu2VzffFIcR+BrssSSQDNTiaD0jEOgwsLUwgTMr6lbo4RD0qP+ojmUqBaWNagnLL1wKkdvb1d/XB7O1YyQoVfpYi7XGOXlU7D3dIrT6znnxt14pD86u8=

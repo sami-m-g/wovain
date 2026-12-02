@@ -131,8 +131,3 @@ catalog:
   msw-storybook-addon: ^3.0.3
 minimumReleaseAgeExclude:
   - posthog-node@5.57.2
-patchedDependencies:
-  # GHSA-gcqx-w48m-w2h4 has no fixed release; the patch writes merged keys as
-  # own properties so a "__proto__" key cannot replace the prototype.
-  # Remove once deepmerge ships a fix.
-  deepmerge@4.3.1: patches/deepmerge@4.3.1.patch

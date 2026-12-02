@@ -65,11 +65,6 @@ test("the bootstrap program registers CI's identities", async () => {
       // Pull request previews (preview.ts).
       "gcp:iam/workloadIdentityPool:WorkloadIdentityPool::github-pull-requests",
       "gcp:serviceaccount/account:Account::infra-preview",
-      // next's `pulumi up` from CI (next.ts).
-      "gcp:serviceaccount/account:Account::infra-next",
-      "gcp:serviceaccount/iAMMember:IAMMember::infra-next-from-github",
-      "gcp:kms/cryptoKey:CryptoKey::next-stack-secrets",
-      "gcp:kms/cryptoKeyIAMMember:CryptoKeyIAMMember::infra-preview-next-stack-secrets",
       // The github stack's `pulumi up` from CI (github.ts).
       "gcp:serviceaccount/account:Account::infra-github",
       "gcp:serviceaccount/iAMMember:IAMMember::infra-github-from-github",
@@ -79,47 +74,15 @@ test("the bootstrap program registers CI's identities", async () => {
   );
 });
 
-test("infra-next has no project role that reaches production", () => {
-  const nextRoles = projectRoles.filter(({ name }) =>
-    name.startsWith("infra-next-")
-  );
+// next.wovain.com's stack is retired (policy/retired.ts): nothing of its CI
+// access is left.
+test("nothing is declared for the retired next stack", () => {
   expect(
-    nextRoles
-      .filter(({ condition }) => condition === undefined)
-      .map(({ role }) => role)
-      .toSorted()
-  ).toEqual([
-    "roles/browser",
-    "roles/run.viewer",
-    "roles/serviceusage.serviceUsageConsumer",
-  ]);
-  for (const { condition } of nextRoles) {
-    if (condition !== undefined) {
-      expect(condition).toMatch(/next|modifiedGrantsByRole/u);
-    }
-  }
-  expect(nextRoles.map(({ role }) => role)).not.toContain("roles/editor");
-  // Trusted only from its own GitHub environment.
+    registered.filter((r) => /infra-next|next-stack-secrets/u.test(r))
+  ).toEqual([]);
   expect(
     workloadUsers.filter((member) => member.endsWith("/next-infrastructure"))
-  ).toHaveLength(1);
-});
-
-test("infra-next reads and writes only next's state, its locks included", () => {
-  const expression = bucketConditions.get("infra-next-state") ?? "";
-  const objects = "projects/_/buckets/wovain-pulumi-state/objects/.pulumi";
-  // Where Pulumi's GCS backend keeps the next stack: its locks sit under
-  // the stack's fully qualified name (`pulumi up` 403'd there before).
-  for (const prefix of [
-    "stacks/wovain-next/",
-    "locks/organization/wovain-next/",
-    "history/wovain-next/",
-    "backups/wovain-next/",
-  ]) {
-    expect(expression).toContain(`startsWith("${objects}/${prefix}")`);
-  }
-  // Nothing of production's or bootstrap's.
-  expect(expression).not.toMatch(/\/wovain\/|wovain-bootstrap/u);
+  ).toEqual([]);
 });
 
 test("infra-github has no Google role but its stack's state and key", () => {

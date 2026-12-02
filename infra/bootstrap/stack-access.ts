@@ -1,6 +1,6 @@
 // What a CI account needs to run `pulumi up` on one stack of the shared
 // state bucket and nothing else: its own stack secrets key, and read and
-// write on that stack's objects only (next.ts, github.ts).
+// write on that stack's objects only (github.ts).
 import * as gcp from "@pulumi/gcp";
 import type * as pulumi from "@pulumi/pulumi";
 

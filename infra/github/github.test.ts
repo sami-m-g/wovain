@@ -13,7 +13,6 @@ pulumi.runtime.setAllConfig(
   {
     ...config,
     "github:token": "placeholder",
-    "wovain-github:claude-code-oauth-token": "placeholder",
     "wovain-github:gitguardian-api-key": "placeholder",
     "wovain-github:release-please-token": "placeholder",
   },
@@ -21,7 +20,6 @@ pulumi.runtime.setAllConfig(
     "github:token",
     "wovain-github:gitguardian-api-key",
     "wovain-github:release-please-token",
-    "wovain-github:claude-code-oauth-token",
   ]
 );
 
@@ -56,13 +54,8 @@ test("the github program declares the repository's own resources only", async ()
       MAIN,
       "github:index/repositoryRuleset:RepositoryRuleset::release",
       "github:index/issueLabel:IssueLabel::dependencies",
-      "github:index/issueLabel:IssueLabel::needs-human",
-      "github:index/issueLabel:IssueLabel::shepherd",
-      "github:index/issueLabel:IssueLabel::autofix",
-      "github:index/issueLabel:IssueLabel::claude",
       "github:index/actionsSecret:ActionsSecret::GITGUARDIAN_API_KEY",
       "github:index/actionsSecret:ActionsSecret::RELEASE_PLEASE_TOKEN",
-      "github:index/actionsSecret:ActionsSecret::CLAUDE_CODE_OAUTH_TOKEN",
       "github:index/workflowRepositoryPermissions:WorkflowRepositoryPermissions::wovain",
       "github:index/repositoryEnvironment:RepositoryEnvironment::github-infrastructure",
       "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy::github-infrastructure-main",
@@ -74,7 +67,7 @@ test("the github program declares the repository's own resources only", async ()
   expect(registered.filter((r) => !r.startsWith("github:"))).toEqual([]);
 });
 
-test("pull requests merge themselves once CodeRabbit and CI pass", () => {
+test("pull requests merge themselves once CI passes", () => {
   expect(inputsOf.get(REPOSITORY)).toMatchObject({
     allowAutoMerge: true,
     deleteBranchOnMerge: true,
@@ -89,20 +82,12 @@ test("pull requests merge themselves once CodeRabbit and CI pass", () => {
   };
   expect(main.enforcement).toBe("active");
   expect(main.bypassActors ?? []).toEqual([]);
-  expect(main.rules.pullRequest.requiredApprovingReviewCount).toBe(1);
+  expect(main.rules.pullRequest.requiredApprovingReviewCount).toBe(0);
   expect(
     main.rules.requiredStatusChecks.requiredChecks
       .map(({ context }) => context)
       .toSorted()
-  ).toEqual(
-    [
-      "codeql",
-      "dependency-review",
-      "infra",
-      "osv / osv-scan",
-      "verify",
-    ].toSorted()
-  );
+  ).toEqual(["codeql", "dependency-review", "infra", "verify"].toSorted());
 });
 
 test("production's pulumi up waits for the owner's approval, on main only", () => {

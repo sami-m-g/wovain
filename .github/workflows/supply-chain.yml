@@ -88,7 +88,7 @@ jobs:
           persist-credentials: false
       # Every package in both lockfiles against the allowlist, with license
       # data from deps.dev; exceptions are in osv-scanner.toml. Vulnerability
-      # matching is off here: the osv workflow and dependency-review own it.
+      # matching is off here: dependency-review owns it.
       # MPL-2.0 is allowed; the license summary in the log counts it, and the
       # second dependency-review pass warns when a pull request adds one.
       - uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0

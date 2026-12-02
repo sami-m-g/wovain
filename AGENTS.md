@@ -28,7 +28,7 @@
   - Also the per-environment settings in `apps/web/.env.schema` (`BILLING_CATALOG`, `PRICING_RULES`, the MCP URLs, `EMAIL_FROM` and the rest), set in `apps/web/.env.local`.
   - Agents also need `NEBIUS_API_KEY`; without it, Studio shows the workflow and the step scorers only.
 - Running the workflow needs the Inngest Dev Server: `INNGEST_DEV=1` and `npx inngest-cli@latest dev -u http://localhost:3000/api/inngest`, with `pnpm dev:web` running.
-- End-to-end (`apps/e2e/README.md`): `pnpm --filter @wovain/e2e run test:e2e` runs the golden path (Home pick to a staged paused campaign) with every provider mocked, as CI does; `.github/workflows/nightly-e2e.yml` runs it each night on next.wovain.com with real providers, up to the designs.
+- End-to-end (`apps/e2e/README.md`): `pnpm --filter @wovain/e2e run test:e2e` runs the golden path (Home pick to a staged paused campaign) with every provider mocked, as CI does.
 - Judge evals: `pnpm --filter @wovain/mastra run evals` (needs `NEBIUS_API_KEY` and `NEMOTRON_MODEL`) writes `packages/mastra/src/mastra/evals/report.v1.json`. The labeled set is `packages/core/src/evals/judges.v1.json`.
 
 ## Rules
@@ -61,18 +61,10 @@
 - Code, issues and pull requests live on GitHub (`sami-m-g/wovain`). CI is GitHub Actions.
 - Work on a branch and open a pull request against `main`. The PR says `Closes #<issue>`.
 
-## CodeRabbit review loop
+## Review
 
-- CodeRabbit is advisory: it comments but never requests changes or approves, and the ruleset does not require it (Claude's review gives the one approval). Its limit is the cost: PR reviews are rate limited per developer per hour (OSS plan: 1-10 by star count; [rate limits](https://docs.coderabbit.ai/management/plans#rate-limits)), and every agent shares one developer. Each review, including each incremental review of a push, uses one; a comment "Your next included review will be available in N minutes" means the limit was hit. A blocked push costs none.
-- Keep a PR under about 400 changed lines. Review time grows with the diff, and a small PR leaves fewer comments to fix.
-- Fix all comments in one commit and push once. Do not push a commit per comment: each push is a review.
-- Resolve each thread you fixed (reply "Fixed in <sha>" and resolve), then comment `@coderabbitai review` once on the new head.
-- No review on the head commit after 10 minutes: comment `@coderabbitai full review`. After 10 more, read the PR for a rate-limit comment and wait the time it states. Do not re-ping inside the wait.
-
-## PR shepherd
-
-- `.github/workflows/shepherd.yml` fixes a pull request after a failed check or a change request from Claude's review, in `live` mode (it commits and pushes within the limits), and `shepherd-scan.yml` re-checks open pull requests every 30 minutes. Both run on the founder's Claude subscription and push as the Claude GitHub App. The limits (`SHEPHERD_MAX_PER_PR`, `SHEPHERD_MAX_PER_DAY`, `SHEPHERD_MODE`) are in the workflow's `env`. It never merges or approves, and it adds `needs-human` when a person must decide.
-- To have Claude's cloud Auto-fix watch a pull request instead (`/autofix-pr`), add the `autofix` label. The shepherd then skips that pull request, so the two never push to the same branch.
+- No Claude or other automated review, fix or agent workflow runs in CI, and the main ruleset requires no approval: a pull request merges once its required checks pass.
+- Keep a PR under about 400 changed lines.
 
 ## Tooling (project scope)
 

@@ -1,34 +1,20 @@
-# One workflow, two targets (docs/adr/0004-release-branch.md):
-#   main               -> `next` environment       -> next.wovain.com  (wovain-web-next)
-#   release/transcend  -> `Production` environment -> wovain.com       (wovain-web)
-#                                                     docs.wovain.com  (wovain-docs)
-# The same file lives on both branches, so a cherry-pick never conflicts in
-# it. Each environment's variables (infra/github.ts) say where it deploys and
-# as which Google account; Google trusts each account from its own
-# environment only (infra/index.ts, infra/dev.ts, infra/bootstrap). A
-# Production run waits for a reviewer's approval, and production is frozen
-# until the Transcend winners are announced (about 2026-11-16): approve one
-# only for an emergency fix the hackathon allowed in writing.
+# main -> `Production` environment -> wovain.com      (wovain-web)
+#                                      docs.wovain.com (wovain-docs)
+# (docs/adr/0004-release-branch.md). The environment's variables
+# (infra/github.ts) say where it deploys and as which Google account, which
+# Google trusts from that environment only (infra/index.ts, infra/bootstrap).
+# Every run waits for a reviewer's approval in `Production`.
 #
-# A push to main deploys to `next` automatically (doc-only changes skip it).
-# Production stays manual: release/transcend is not in the push trigger, so
-# run this workflow by hand on that branch (workflow_dispatch) and approve
-# it. See infra/README.md for the environments, variables and Google trust.
+# A push to main starts a deploy (doc-only changes skip it); it can also be
+# run by hand on main. See infra/README.md for the environment, variables
+# and Google trust.
 #
-# Builds the images, applies the target database's migrations, then rolls
-# the images out to Cloud Run. No Google key is stored.
+# Builds the images, applies the database's migrations, then rolls the
+# images out to Cloud Run. No Google key is stored.
 name: deploy
 
 on:
   workflow_dispatch:
-    inputs:
-      # On main only: `nebius` rolls main's head out to nebius.wovain.com,
-      # the frozen environment for the Nebius hackathon judges
-      # (infra/nebius), which nothing else deploys.
-      target:
-        type: choice
-        options: [next, nebius]
-        default: next
   push:
     branches: [main]
     paths-ignore:
@@ -45,10 +31,9 @@ permissions:
   contents: read
   id-token: write
 
-# One deploy per environment at a time; a newer one waits instead of
-# cancelling a rollout.
+# One deploy at a time; a newer one waits instead of cancelling a rollout.
 concurrency:
-  group: deploy-${{ github.ref == 'refs/heads/main' && inputs.target == 'nebius' && 'nebius' || github.ref_name }}
+  group: deploy-production
   cancel-in-progress: false
 
 env:
@@ -58,12 +43,11 @@ jobs:
   # A single job, so a production deploy asks for one approval, not one per
   # step.
   deploy:
-    # nebius deploys from main only, never as Production.
-    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/transcend' && inputs.target != 'nebius')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && (inputs.target || 'next') || 'Production' }}
+      name: Production
       url: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,7 +122,7 @@ jobs:
           # deploy (ignore-error).
           cache-from: type=registry,ref=${{ vars.GCP_IMAGE_REPOSITORY }}/web-cache:buildcache
           cache-to: type=registry,ref=${{ vars.GCP_IMAGE_REPOSITORY }}/web-cache:buildcache,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
-      # Only production has a docs service (DOCS_SERVICE).
+      # The docs site, when the environment names its service (DOCS_SERVICE).
       - id: docs
         if: vars.DOCS_SERVICE != ''
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -169,8 +153,8 @@ jobs:
             cosign sign --yes "$IMAGE_REPOSITORY/docs@$DOCS_DIGEST"
           fi
 
-      # packages/db's Drizzle migrations, then Mastra's storage schema, on the
-      # target's own database (DATABASE_URL_SECRET). The Cloud SQL Auth Proxy
+      # packages/db's Drizzle migrations, then Mastra's storage schema, on
+      # production's database (DATABASE_URL_SECRET). The Cloud SQL Auth Proxy
       # makes the same /cloudsql/<instance> socket Cloud Run mounts, so the
       # secret works as is. Migrations run before the rollout and stay
       # backward compatible with the running revision.
@@ -194,22 +178,18 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           DATABASE_URL_SECRET: ${{ vars.DATABASE_URL_SECRET }}
-          # Which environment's credit settlements apply to this database;
-          # none are nebius's, whose users are new.
-          SETTLEMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'next' || 'production' }}
-          TARGET: ${{ inputs.target }}
+          # Which environment's credit settlements apply to this database.
+          SETTLEMENT_ENVIRONMENT: production
         run: |
           DATABASE_URL=$(gcloud secrets versions access latest --secret "$DATABASE_URL_SECRET" --project "$GCP_PROJECT_ID")
           echo "::add-mask::$DATABASE_URL"
           export DATABASE_URL
           pnpm --filter @wovain/db exec drizzle-kit migrate
           pnpm --filter @wovain/mastra run storage:init
-          if [ "$TARGET" != "nebius" ]; then
-            pnpm --filter @wovain/api run billing:settle
-          fi
+          pnpm --filter @wovain/api run billing:settle
 
       # A new revision of each service, with all traffic; Pulumi owns every
-      # other setting of the services (infra/index.ts, infra/dev.ts).
+      # other setting of the services (infra/index.ts).
       - name: Deploy
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}

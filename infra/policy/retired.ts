@@ -37,6 +37,13 @@ export type Release = "code" | "deleted" | "moved" | "unprotect";
 // and deletes the mirror's two leftovers itself. The `infrastructure`
 // environment moved there too: GitHub creates or updates an environment by
 // name, so that stack's `up` takes it over without an import.
+//
+// dev.wovain.com (production's stack) and next's CI access (bootstrap's) are
+// retired by unprotecting what they kept, so the next `up` of each stack
+// deletes it, data included: dev's database and bucket, and next's stack
+// secrets key (Google destroys its key versions; the key name stays). The
+// `next` and `nebius` stacks are destroyed whole, not here
+// (infra/README.md, "Retiring dev, next and nebius").
 export const RETIRED: Record<string, Release> = {
   "wovain-bootstrap::gcp:iam/workloadIdentityPool:WorkloadIdentityPool::gitlab":
     "unprotect",
@@ -46,24 +53,36 @@ export const RETIRED: Record<string, Release> = {
     "unprotect",
   "wovain-bootstrap::gcp:iam/workloadIdentityPoolProvider:WorkloadIdentityPoolProvider::gitlab-mr":
     "unprotect",
+  "wovain-bootstrap::gcp:kms/cryptoKey:CryptoKey::next-stack-secrets":
+    "unprotect",
   "wovain-bootstrap::gcp:serviceaccount/account:Account::gitlab-preview":
+    "unprotect",
+  "wovain-bootstrap::gcp:serviceaccount/account:Account::infra-next":
     "unprotect",
   "wovain::gcp:artifactregistry/repository:Repository::apphosting-images":
     "deleted",
   "wovain::gcp:cloudrun/service:Service::apphosting-app": "deleted",
   "wovain::gcp:firebase/appHostingBackend:AppHostingBackend::app": "deleted",
+  "wovain::gcp:secretmanager/secret:Secret::better-auth-secret-dev":
+    "unprotect",
+  "wovain::gcp:secretmanager/secret:Secret::database-url-dev": "unprotect",
   "wovain::gcp:secretmanager/secret:Secret::openrouter-api-key": "deleted",
   "wovain::gcp:secretmanager/secret:Secret::otel-exporter-otlp-endpoint":
     "deleted",
   "wovain::gcp:secretmanager/secret:Secret::otel-exporter-otlp-headers":
     "deleted",
+  "wovain::gcp:secretmanager/secret:Secret::token-encryption-key-dev":
+    "unprotect",
   "wovain::gcp:secretmanager/secret:Secret::workos-api-key": "deleted",
   "wovain::gcp:secretmanager/secretVersion:SecretVersion::workos-api-key":
     "deleted",
   "wovain::gcp:serviceaccount/account:Account::app-hosting": "deleted",
   "wovain::gcp:serviceaccount/account:Account::firebase-adminsdk": "deleted",
   "wovain::gcp:serviceaccount/account:Account::gitlab-ops": "unprotect",
+  "wovain::gcp:serviceaccount/account:Account::web-runner-dev": "unprotect",
+  "wovain::gcp:sql/database:Database::wovain-dev": "unprotect",
   "wovain::gcp:storage/bucket:Bucket::apphosting-sources": "deleted",
+  "wovain::gcp:storage/bucket:Bucket::media-dev": "unprotect",
   "wovain::github:index/repository:Repository::wovain": "moved",
   "wovain::github:index/repositoryDeployKey:RepositoryDeployKey::gitlab-ci-mirror":
     "moved",

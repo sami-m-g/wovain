@@ -16,7 +16,7 @@ We ask that you give us a reasonable time to fix the issue before you share it, 
 
 ## Scope
 
-In scope: the code in this repository and the services it deploys (wovain.com, docs.wovain.com, next.wovain.com).
+In scope: the code in this repository and the services it deploys (wovain.com, docs.wovain.com).
 
 Out of scope: denial of service, social engineering, findings in Fourthwall, Meta, fal, Polar or any other third-party service (report those to the vendor), and reports that only come from an automated scanner without a working impact.
 
