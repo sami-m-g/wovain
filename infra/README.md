@@ -152,8 +152,7 @@ Production's Postgres moves from Cloud SQL (about $11 a month) to Neon's free pl
 
 1. **Create** (this change): `pulumi up` of `prod` creates the empty Neon project; nothing reads it yet.
 2. **Copy**: pause writes, `pg_dump --format=custom --no-owner --no-acl` from Cloud SQL through `cloud-sql-proxy`, then `pg_restore --no-owner --no-acl` into Neon.
-3. **Switch**: copy again right before the `up`, then `database-url` takes Neon's connection string and Cloud Run and `deploy.yml` drop the Cloud SQL socket. The instance stays one release as a fallback, released in code (`policy/retired.ts`) with deletion protection off.
-4. **Delete**: the last change removes the instance's declaration, so the next `up` deletes it.
+3. **Switch**: copy again right before the `up`, then `database-url` takes Neon's connection string and Cloud Run and `deploy.yml` drop the Cloud SQL socket. The same change removes the instance's declaration (`policy/retired.ts`, "deleted"), so its `up` deletes Cloud SQL.
 
 ## PostHog (`posthog/`)
 

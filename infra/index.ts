@@ -11,12 +11,7 @@ import { neonDatabase } from "./neon.ts";
 import { polarPromoSecrets } from "./polar.ts";
 import { configurePostHog } from "./posthog/program.ts";
 import { ResendDomain, ResendTracking, ResendVerification } from "./resend.ts";
-import {
-  cloudRunService,
-  postgresInstance,
-  secretEnv,
-  secretWithValue,
-} from "./resources.ts";
+import { cloudRunService, secretEnv, secretWithValue } from "./resources.ts";
 import {
   appSettings,
   buildEnv,
@@ -116,22 +111,6 @@ const connectionsKey = new gcp.kms.CryptoKey(
   },
   { protect: true }
 );
-
-// Cloud SQL, retiring (policy/retired.ts, "code"): production reads Neon
-// now, so the instance is kept one more release as a fallback, unprotected
-// and without deletion protection, and the next change deletes it.
-const sql = postgresInstance("postgres", "wovain", region, afterApis);
-new gcp.sql.Database("wovain", { instance: sql.name, name: "wovain" });
-// URL-safe, so it goes into DATABASE_URL as is.
-const dbPassword = new random.RandomPassword("postgres-wovain", {
-  length: 32,
-  special: false,
-});
-new gcp.sql.User("wovain", {
-  instance: sql.name,
-  name: "wovain",
-  password: dbPassword.result,
-});
 
 // Production's Postgres on Neon (neon.ts, infra/README.md "Moving to Neon").
 const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
