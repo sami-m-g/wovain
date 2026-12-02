@@ -15,6 +15,20 @@ describe("apexRedirect", () => {
     );
   });
 
+  it("never leaves wovain.com, whatever the path", () => {
+    expect(apexRedirect("www.wovain.com", "//evil.example/x", "")?.origin).toBe(
+      "https://wovain.com"
+    );
+    expect(apexRedirect("www.wovain.com", "/\\evil.example", "")?.origin).toBe(
+      "https://wovain.com"
+    );
+  });
+
+  it("redirects only its own aliases, not any www. or nebius. host", () => {
+    expect(apexRedirect("www.evil.example", "/", "")).toBeUndefined();
+    expect(apexRedirect("nebius.evil.example", "/", "")).toBeUndefined();
+  });
+
   it("leaves the apex and other hosts alone", () => {
     expect(apexRedirect("wovain.com", "/", "")).toBeUndefined();
     expect(apexRedirect("mcp.wovain.com", "/api/mcp", "")).toBeUndefined();

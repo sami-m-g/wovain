@@ -3,16 +3,20 @@
 // Nebius hackathon demo (infra/index.ts). A domain mapping can't redirect,
 // so the app sends each to the apex, keeping the path and query: one origin
 // for cookies, Better Auth's trusted origins and the OAuth issuer.
-const ALIAS_PREFIXES = ["www.", "nebius."] as const;
+const APEX = "https://wovain.com";
+// Exact hosts only: the Host header is the client's, so a prefix match would
+// redirect any host it chose.
+const ALIASES = new Set(["www.wovain.com", "nebius.wovain.com"]);
 
-// The apex URL to send a request to, or undefined when its host is the
-// origin itself.
+// The apex URL to send a request to, or undefined when its host isn't an
+// alias. The path is set, never resolved against the apex, so a path such
+// as `//evil.example` stays on wovain.com.
 export const apexRedirect = (host: string, path: string, search: string) => {
-  const prefix = ALIAS_PREFIXES.find((alias) => host.startsWith(alias));
-  if (prefix === undefined) {
+  if (!ALIASES.has(host.toLowerCase())) {
     return;
   }
-  const target = new URL(path, `https://${host.slice(prefix.length)}`);
+  const target = new URL(APEX);
+  target.pathname = path;
   target.search = search;
   return target;
 };
