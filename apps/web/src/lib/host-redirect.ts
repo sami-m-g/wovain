@@ -12,7 +12,9 @@ const ALIASES = new Set(["www.wovain.com", "nebius.wovain.com"]);
 // alias. The path is set, never resolved against the apex, so a path such
 // as `//evil.example` stays on wovain.com.
 export const apexRedirect = (host: string, path: string, search: string) => {
-  if (!ALIASES.has(host.toLowerCase())) {
+  // The Host header may carry a port (`www.wovain.com:443`).
+  const name = host.toLowerCase().replace(/:\d+$/u, "");
+  if (!ALIASES.has(name)) {
     return;
   }
   const target = new URL(APEX);

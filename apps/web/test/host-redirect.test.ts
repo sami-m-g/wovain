@@ -24,6 +24,12 @@ describe("apexRedirect", () => {
     );
   });
 
+  it("redirects an alias whose Host carries a port", () => {
+    expect(apexRedirect("www.wovain.com:443", "/", "")?.href).toBe(
+      "https://wovain.com/"
+    );
+  });
+
   it("redirects only its own aliases, not any www. or nebius. host", () => {
     expect(apexRedirect("www.evil.example", "/", "")).toBeUndefined();
     expect(apexRedirect("nebius.evil.example", "/", "")).toBeUndefined();
