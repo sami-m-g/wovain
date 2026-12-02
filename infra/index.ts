@@ -6,7 +6,6 @@ import { configureDomain } from "./domains.ts";
 import type { ShopRecord } from "./domains.ts";
 import { previewEnvironment } from "./github-preview.ts";
 import { deployEnvironments } from "./github.ts";
-import { retainLegacy } from "./legacy.ts";
 import { neonDatabase } from "./neon.ts";
 import { polarPromoSecrets } from "./polar.ts";
 import { configurePostHog } from "./posthog/program.ts";
@@ -121,8 +120,8 @@ const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
 // generated one; Cloud Run mounts only the secrets that have a version, since
 // a revision won't start on an empty secret.
 // fal-key, meta-app-* (the Meta app's id and secret, from the stack secrets
-// `meta-app-id` and `meta-app-secret`), nebius-api-key, qloo-api-key, tavily-api-key and
-// wovain-allowed-emails were created by main; the others are new. fal-key
+// `meta-app-id` and `meta-app-secret`), nebius-api-key, qloo-api-key and
+// tavily-api-key were created by main; the others are new. fal-key
 // is wovain's own fal key: FAL_KEY transcribes voice commands
 // (packages/core/src/voice.ts), and art draws on it only while the
 // onboarding-wizard flag is on, which is off in production; otherwise fal
@@ -151,7 +150,6 @@ const secretIds = [
   "resend-api-key",
   "tavily-api-key",
   "token-encryption-key",
-  "wovain-allowed-emails",
 ] as const;
 
 // Values Pulumi makes itself unless the stack config sets one: Better Auth's
@@ -208,13 +206,7 @@ if (databaseUrlVersion !== undefined) {
   populated.set("database-url", databaseUrlVersion);
 }
 
-// wovain-allowed-emails is no longer read (the allowlist is gone); its secret
-// stays, unmounted, until it is retired, since dropping it from secretIds
-// would delete a protected resource.
-const unmountedSecretIds = new Set(["wovain-allowed-emails"]);
-const mountedSecretIds = [...populated.keys()].filter(
-  (id) => !unmountedSecretIds.has(id)
-);
+const mountedSecretIds = [...populated.keys()];
 
 // The identity apps/web runs as.
 const runner = new gcp.serviceaccount.Account(
@@ -547,7 +539,6 @@ new gcp.billing.Budget(
   afterApis
 );
 
-retainLegacy({ project });
 polarPromoSecrets(project, kept);
 // Who approves a pull request's infra preview (GitHub user ids): the owner,
 // sami-m-g (`gh api users/sami-m-g --jq .id`), by default.
