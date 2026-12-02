@@ -236,7 +236,10 @@ for (const [id, secret] of secrets) {
   });
 }
 
-// Images built by CI (.github/workflows/deploy.yml); only the newest ten are kept.
+// Images built by CI (.github/workflows/deploy.yml). The newest four versions
+// of each package are kept: the live and the previous image, each with its
+// cosign signature (a version of its own), so a rollback stays possible and
+// the repository stays near Artifact Registry's free 0.5 GB.
 const images = new gcp.artifactregistry.Repository(
   "images",
   {
@@ -244,7 +247,7 @@ const images = new gcp.artifactregistry.Repository(
       {
         action: "KEEP",
         id: "keep-recent",
-        mostRecentVersions: { keepCount: 10 },
+        mostRecentVersions: { keepCount: 4 },
       },
       {
         action: "DELETE",
