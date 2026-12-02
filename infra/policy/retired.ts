@@ -44,6 +44,10 @@ export type Release = "code" | "deleted" | "moved" | "unprotect";
 // secrets key (Google destroys its key versions; the key name stays). The
 // `next` and `nebius` stacks are destroyed whole, not here
 // (infra/README.md, "Retiring dev, next and nebius").
+// The secrets nothing reads now (GitLab's feature-flags id, the retired
+// email allowlist) are deleted too. Cloud SQL's instance and database are
+// deleted: Neon holds production's
+// data now (infra/README.md, "Moving to Neon").
 export const RETIRED: Record<string, Release> = {
   "wovain-bootstrap::gcp:iam/workloadIdentityPool:WorkloadIdentityPool::gitlab":
     "unprotect",
@@ -66,6 +70,8 @@ export const RETIRED: Record<string, Release> = {
   "wovain::gcp:secretmanager/secret:Secret::better-auth-secret-dev":
     "unprotect",
   "wovain::gcp:secretmanager/secret:Secret::database-url-dev": "unprotect",
+  "wovain::gcp:secretmanager/secret:Secret::gitlab-feature-flags-instance-id":
+    "deleted",
   "wovain::gcp:secretmanager/secret:Secret::openrouter-api-key": "deleted",
   "wovain::gcp:secretmanager/secret:Secret::otel-exporter-otlp-endpoint":
     "deleted",
@@ -74,13 +80,20 @@ export const RETIRED: Record<string, Release> = {
   "wovain::gcp:secretmanager/secret:Secret::token-encryption-key-dev":
     "unprotect",
   "wovain::gcp:secretmanager/secret:Secret::workos-api-key": "deleted",
+  "wovain::gcp:secretmanager/secret:Secret::wovain-allowed-emails": "unprotect",
+  "wovain::gcp:secretmanager/secretIamMember:SecretIamMember::runner-gitlab-feature-flags-instance-id":
+    "deleted",
+  "wovain::gcp:secretmanager/secretVersion:SecretVersion::gitlab-feature-flags-instance-id":
+    "deleted",
   "wovain::gcp:secretmanager/secretVersion:SecretVersion::workos-api-key":
     "deleted",
   "wovain::gcp:serviceaccount/account:Account::app-hosting": "deleted",
   "wovain::gcp:serviceaccount/account:Account::firebase-adminsdk": "deleted",
   "wovain::gcp:serviceaccount/account:Account::gitlab-ops": "unprotect",
   "wovain::gcp:serviceaccount/account:Account::web-runner-dev": "unprotect",
+  "wovain::gcp:sql/database:Database::wovain": "deleted",
   "wovain::gcp:sql/database:Database::wovain-dev": "unprotect",
+  "wovain::gcp:sql/databaseInstance:DatabaseInstance::postgres": "deleted",
   "wovain::gcp:storage/bucket:Bucket::apphosting-sources": "deleted",
   "wovain::gcp:storage/bucket:Bucket::media-dev": "unprotect",
   "wovain::github:index/repository:Repository::wovain": "moved",

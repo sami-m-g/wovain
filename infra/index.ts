@@ -6,17 +6,11 @@ import { configureDomain } from "./domains.ts";
 import type { ShopRecord } from "./domains.ts";
 import { previewEnvironment } from "./github-preview.ts";
 import { deployEnvironments } from "./github.ts";
-import { retainLegacy } from "./legacy.ts";
 import { neonDatabase } from "./neon.ts";
 import { polarPromoSecrets } from "./polar.ts";
 import { configurePostHog } from "./posthog/program.ts";
 import { ResendDomain, ResendTracking, ResendVerification } from "./resend.ts";
-import {
-  cloudRunService,
-  postgresInstance,
-  secretEnv,
-  secretWithValue,
-} from "./resources.ts";
+import { cloudRunService, secretEnv, secretWithValue } from "./resources.ts";
 import {
   appSettings,
   buildEnv,
@@ -117,27 +111,7 @@ const connectionsKey = new gcp.kms.CryptoKey(
   { protect: true }
 );
 
-// Production's Postgres (resources.ts), wovain's only instance.
-const sql = postgresInstance("postgres", "wovain", region, kept);
-const database = new gcp.sql.Database(
-  "wovain",
-  { instance: sql.name, name: "wovain" },
-  { protect: true }
-);
-// URL-safe, so it goes into DATABASE_URL as is.
-const dbPassword = new random.RandomPassword("postgres-wovain", {
-  length: 32,
-  special: false,
-});
-const dbUser = new gcp.sql.User("wovain", {
-  instance: sql.name,
-  name: "wovain",
-  password: dbPassword.result,
-});
-
-// Neon (neon.ts) takes over from Cloud SQL: created first, so the data is
-// copied in before DATABASE_URL points at it (infra/README.md, "Moving to
-// Neon").
+// Production's Postgres on Neon (neon.ts, infra/README.md "Moving to Neon").
 const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
 
 // Secrets the app reads, by Secret Manager id; the env variable is the id in
@@ -146,8 +120,8 @@ const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
 // generated one; Cloud Run mounts only the secrets that have a version, since
 // a revision won't start on an empty secret.
 // fal-key, meta-app-* (the Meta app's id and secret, from the stack secrets
-// `meta-app-id` and `meta-app-secret`), nebius-api-key, qloo-api-key, tavily-api-key and
-// wovain-allowed-emails were created by main; the others are new. fal-key
+// `meta-app-id` and `meta-app-secret`), nebius-api-key, qloo-api-key and
+// tavily-api-key were created by main; the others are new. fal-key
 // is wovain's own fal key: FAL_KEY transcribes voice commands
 // (packages/core/src/voice.ts), and art draws on it only while the
 // onboarding-wizard flag is on, which is off in production; otherwise fal
@@ -176,7 +150,6 @@ const secretIds = [
   "resend-api-key",
   "tavily-api-key",
   "token-encryption-key",
-  "wovain-allowed-emails",
 ] as const;
 
 // Values Pulumi makes itself unless the stack config sets one: Better Auth's
@@ -222,11 +195,10 @@ for (const id of secretIds) {
   }
 }
 
-// DATABASE_URL points at the socket Cloud Run mounts under /cloudsql;
-// `cloud-sql-proxy --unix-socket /cloudsql` makes the same path for migrations.
+// Neon's URL, over TLS; Cloud Run and deploy.yml's migrations both use it.
 const { secret: databaseUrl, version: databaseUrlVersion } = secretWithValue(
   "database-url",
-  pulumi.interpolate`postgresql://${dbUser.name}:${dbPassword.result}@localhost/${database.name}?host=/cloudsql/${sql.connectionName}`,
+  neonDb.url,
   kept
 );
 secrets.set("database-url", databaseUrl);
@@ -234,13 +206,7 @@ if (databaseUrlVersion !== undefined) {
   populated.set("database-url", databaseUrlVersion);
 }
 
-// wovain-allowed-emails is no longer read (the allowlist is gone); its secret
-// stays, unmounted, until it is retired, since dropping it from secretIds
-// would delete a protected resource.
-const unmountedSecretIds = new Set(["wovain-allowed-emails"]);
-const mountedSecretIds = [...populated.keys()].filter(
-  (id) => !unmountedSecretIds.has(id)
-);
+const mountedSecretIds = [...populated.keys()];
 
 // The identity apps/web runs as.
 const runner = new gcp.serviceaccount.Account(
@@ -250,11 +216,7 @@ const runner = new gcp.serviceaccount.Account(
 );
 // cloudtrace.agent: Mastra's traces of runs and agents go to Cloud Trace
 // (packages/api/src/workflows/observability.ts).
-for (const role of [
-  "roles/cloudsql.client",
-  "roles/cloudtrace.agent",
-  "roles/logging.logWriter",
-]) {
+for (const role of ["roles/cloudtrace.agent", "roles/logging.logWriter"]) {
   new gcp.projects.IAMMember(`runner-${role.split("/")[1]}`, {
     member: runner.member,
     project,
@@ -274,7 +236,10 @@ for (const [id, secret] of secrets) {
   });
 }
 
-// Images built by CI (.github/workflows/deploy.yml); only the newest ten are kept.
+// Images built by CI (.github/workflows/deploy.yml). The newest four versions
+// of each package are kept: the live and the previous image, each with its
+// cosign signature (a version of its own), so a rollback stays possible and
+// the repository stays near Artifact Registry's free 0.5 GB.
 const images = new gcp.artifactregistry.Repository(
   "images",
   {
@@ -282,7 +247,7 @@ const images = new gcp.artifactregistry.Repository(
       {
         action: "KEEP",
         id: "keep-recent",
-        mostRecentVersions: { keepCount: 10 },
+        mostRecentVersions: { keepCount: 4 },
       },
       {
         action: "DELETE",
@@ -343,7 +308,6 @@ const productionFrozen = config.getBoolean("freezeProduction") ?? true;
 
 // The image's own port (apps/web/Dockerfile).
 const service = cloudRunService("web", {
-  cloudSqlInstance: sql.connectionName,
   dependsOn: [...populated.values()],
   envs: [
     { name: "APP_ENV", value: "production" },
@@ -527,7 +491,6 @@ new gcp.serviceaccount.IAMMember("deployer-from-github", {
   serviceAccountId: deployer.name,
 });
 for (const role of [
-  "roles/cloudsql.client",
   "roles/run.developer",
   "roles/serviceusage.serviceUsageConsumer",
 ]) {
@@ -579,7 +542,6 @@ new gcp.billing.Budget(
   afterApis
 );
 
-retainLegacy({ project });
 polarPromoSecrets(project, kept);
 // Who approves a pull request's infra preview (GitHub user ids): the owner,
 // sami-m-g (`gh api users/sami-m-g --jq .id`), by default.
@@ -589,7 +551,6 @@ previewEnvironment(
 
 export const bucket = media.name;
 export const connectionsKeyName = connectionsKey.id;
-export const sqlConnectionName = sql.connectionName;
 export const neonProjectId = neonDb.project.id;
 
 // What the workflows read (`vars.<NAME>`), so nothing is set by hand. None is
@@ -605,7 +566,6 @@ deployEnvironments({
       DOCS_SERVICE: docsService.name,
       GCP_DEPLOY_SERVICE_ACCOUNT: deployer.email,
       GCP_IMAGE_REPOSITORY: imageRepository,
-      GCP_SQL_INSTANCE: sql.connectionName,
       SITE_URL: siteUrl,
       WEB_BUILD_ENV: buildEnv(prodSettings, mcpUrl),
       WEB_SERVICE: service.name,

@@ -33,7 +33,7 @@ False positives (a placeholder CI key, a test fixture) are ignored with `.github
 
 The workflow reads the repository's one secret, `GITGUARDIAN_API_KEY`. Set it as a stack secret of the `github` stack and Pulumi writes it as the Actions secret (`github.ts` declares it only when the stack secret is set). Create a service account token in the GitGuardian dashboard (API, Service accounts) with only the `incidents:write` scope, then run `pulumi config set --secret --cwd infra/github --stack github gitguardian-api-key`, which prompts for the token so it never lands in your shell history. Don't set it by hand in the repository's settings.
 
-The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `GCP_SQL_INSTANCE`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
+The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
 
 Production's provider authenticates with its `github:token` stack secret: a fine-grained token for sami-m-g/wovain with read and write on Administration, Environments and Variables (run `pulumi config set --secret --cwd infra --stack prod github:token`, which prompts for the token).
 
@@ -150,7 +150,7 @@ Production's Postgres moves from Cloud SQL (about $11 a month) to Neon's free pl
 
 1. **Create** (this change): `pulumi up` of `prod` creates the empty Neon project; nothing reads it yet.
 2. **Copy**: pause writes, `pg_dump --format=custom --no-owner --no-acl` from Cloud SQL through `cloud-sql-proxy`, then `pg_restore --no-owner --no-acl` into Neon.
-3. **Switch** (the next change): `database-url` takes Neon's connection string, Cloud Run and `deploy.yml` drop the Cloud SQL socket, and the instance is retired in `policy/retired.ts`, so the next `up` deletes it.
+3. **Switch**: copy again right before the `up`, then `database-url` takes Neon's connection string and Cloud Run and `deploy.yml` drop the Cloud SQL socket. The same change removes the instance's declaration (`policy/retired.ts`, "deleted"), so its `up` deletes Cloud SQL.
 
 ## PostHog (`posthog/`)
 

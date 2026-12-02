@@ -41,39 +41,6 @@ export const secretWithValue = (
   return { secret, version };
 };
 
-// A Postgres instance for apps/web (packages/db), one per environment that
-// owns one. Public IP with no authorized networks: only the Cloud SQL Auth
-// Proxy reaches it, which Cloud Run's /cloudsql socket and `cloud-sql-proxy`
-// both use, authorized by IAM (roles/cloudsql.client).
-export const postgresInstance = (
-  logicalName: string,
-  name: string,
-  region: string,
-  opts: pulumi.CustomResourceOptions
-) =>
-  new gcp.sql.DatabaseInstance(
-    logicalName,
-    {
-      databaseVersion: "POSTGRES_18",
-      deletionProtection: true,
-      name,
-      region,
-      settings: {
-        availabilityType: "ZONAL",
-        backupConfiguration: { enabled: true, startTime: "07:00" },
-        deletionProtectionEnabled: true,
-        diskAutoresize: true,
-        diskSize: 10,
-        // Shared-core tiers need the Enterprise edition (Postgres 16+
-        // defaults to Enterprise Plus).
-        edition: "ENTERPRISE",
-        ipConfiguration: { ipv4Enabled: true, sslMode: "ENCRYPTED_ONLY" },
-        tier: "db-f1-micro",
-      },
-    },
-    opts
-  );
-
 interface ServiceArgs {
   // The Cloud Run service's own name.
   name: string;
@@ -86,8 +53,6 @@ interface ServiceArgs {
   // unset. Each idles at Cloud Run's idle rate.
   minInstances?: number | undefined;
   serviceAccount: pulumi.Input<string>;
-  // Mounts the instance's Auth Proxy socket under /cloudsql.
-  cloudSqlInstance?: pulumi.Input<string>;
   // What the revision needs first, such as the secret versions it mounts.
   dependsOn: pulumi.Input<pulumi.Resource>[];
   // The longest a request may take ("900s"); Cloud Run's 300 s if unset.
@@ -107,9 +72,8 @@ interface ServiceArgs {
 // here. `pulumi up --refresh` reads the live image first, so a settings
 // change keeps it. Traffic is CI's too, so a `pulumi up` never moves it.
 // Public: the apps guard themselves (Better Auth).
-export const cloudRunService = (logicalName: string, args: ServiceArgs) => {
-  const sql = args.cloudSqlInstance;
-  return new gcp.cloudrunv2.Service(
+export const cloudRunService = (logicalName: string, args: ServiceArgs) =>
+  new gcp.cloudrunv2.Service(
     logicalName,
     {
       deletionProtection: false,
@@ -128,10 +92,6 @@ export const cloudRunService = (logicalName: string, args: ServiceArgs) => {
               limits: { cpu: "1", memory: args.memory ?? "512Mi" },
               startupCpuBoost: args.startupCpuBoost,
             },
-            volumeMounts:
-              sql === undefined
-                ? undefined
-                : [{ mountPath: "/cloudsql", name: "cloudsql" }],
           },
         ],
         scaling: {
@@ -140,10 +100,6 @@ export const cloudRunService = (logicalName: string, args: ServiceArgs) => {
         },
         serviceAccount: args.serviceAccount,
         timeout: args.timeout,
-        volumes:
-          sql === undefined
-            ? undefined
-            : [{ cloudSqlInstance: { instances: [sql] }, name: "cloudsql" }],
       },
     },
     {
@@ -157,4 +113,3 @@ export const cloudRunService = (logicalName: string, args: ServiceArgs) => {
       ],
     }
   );
-};

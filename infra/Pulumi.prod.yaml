@@ -9,9 +9,7 @@ config:
   gcp:billingProject: wovain
   gcp:userProjectOverride: "true"
   wovain:polar-access-token:
-    secure: v1:/T0x0osPEHbp2w+/:Jtk83obA4OidW2psGPK3mQqOJn+KF4IaBI6JUN7bnExDGS8dPxYM5Xpz4rQZbSiu+81YCn6fI9V8CgwAcTUvoh2AdZZC
-  wovain:wovain-allowed-emails:
-    secure: v1:ybkw5nQlPPOMzB+3:Ljnv1xNy+T3GCCbXf5AarPTrjVpj2/nDiOGKBzi/TI7007A6dA==
+    secure: v1:+BUEHtlsmpSv3JQ0:VYbfzcF5HJiz3wuTC6Q/zliSJAEmnHHZrnqQq7Te5CZIJ/hmSVF2Q2GvTaHFLnfAA74dSgPFiWYTTvVv4w6Rh5A+5SdF
   wovain:fal-key:
     secure: v1:ph5MIlC4FggQ1Fla:xVrax4Zu6mqdLmmrVN1KKBR7X+DKHg5gaowigcGj7pRlEQKOUGJ/5GIC21xxw6UzP351HcKZyGqk4enRHRQNYMsrFMCVMBg0gtX7tAHNXGipVEMSl8psng==
   wovain:inngest-signing-key:
@@ -31,8 +29,6 @@ config:
     secure: v1:vD59KeD90EsuWoDc:cxnpqqr3tSN1+KIOEq3wuT4I2W2hH6nhUGI+QAvOCe5l2M9c9lheCGZcUHeY8+HHJT7CZs5p88GwjnFVAA==
   wovain:resend-api-key:
     secure: v1:/dc0tnz3lfAPv6LF:HMIRlBi6lVuTrEMjUyvcnlEkZU+LcYYAnO7A46kLusdlDNJi4kJHhQxgLf9R7Gfe2euAYg==
-  wovain:gitlab-feature-flags-instance-id:
-    secure: v1:7vvbp/rU3SEHGPOk:DknbpnKBI8yQHOUj5fb/7fkHkUNJcfTzEgP76y2GRZv2a+//uZtDpYB8Cg==
   wovain:resendDomain: "true"
   wovain:posthogKey: phc_mME2j3q9bo7cE2Kn2tiZbQqZAfMmHR2HmmeWKzuMxZNo
   wovain:googleClientId: 422330561934-t9c4nd6dblgsuru5oques49mpoa6ksni.apps.googleusercontent.com
