@@ -37,7 +37,7 @@ Ultracite (Oxlint and Oxfmt) formats and lints the code. Run `pnpm exec ultracit
 
 ## Review
 
-Every pull request into `main` needs one approval before it merges (the main ruleset requires it; CodeRabbit reviews, and the maintainer decides). Direct pushes to `main` are not allowed. Address review comments with new commits; the approval is dismissed when you push.
+Every change to `main` goes through a pull request that merges once its required checks pass; no approval is required. Direct pushes to `main` are not allowed.
 
 ## Releases
 
