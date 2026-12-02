@@ -35,7 +35,7 @@ The workflow reads the repository's one secret, `GITGUARDIAN_API_KEY`. Set it as
 
 The `RELEASE_PLEASE_TOKEN` secret (`.github/workflows/release.yml`) is declared the same way, from the `release-please-token` stack secret, and only when it is set. The Workflows permission lets the backfill create releases on commits that add workflow files. The stack's own token cannot be reused: it has no Contents or Pull requests permission. Make a second fine-grained token (`wovain-release-please`, only `sami-m-g/wovain`, Contents read and write, Pull requests read and write, Workflows read and write, Metadata read) and run `pulumi config set --secret --cwd infra/github --stack github release-please-token`. Until it is set, release-please runs on the default token and its pull request starts no checks.
 
-The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `GCP_SQL_INSTANCE`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
+The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
 
 Production's provider authenticates with its `github:token` stack secret: a fine-grained token for sami-m-g/wovain with read and write on Administration, Environments and Variables (run `pulumi config set --secret --cwd infra --stack prod github:token`, which prompts for the token).
 
@@ -152,7 +152,8 @@ Production's Postgres moves from Cloud SQL (about $11 a month) to Neon's free pl
 
 1. **Create** (this change): `pulumi up` of `prod` creates the empty Neon project; nothing reads it yet.
 2. **Copy**: pause writes, `pg_dump --format=custom --no-owner --no-acl` from Cloud SQL through `cloud-sql-proxy`, then `pg_restore --no-owner --no-acl` into Neon.
-3. **Switch** (the next change): `database-url` takes Neon's connection string, Cloud Run and `deploy.yml` drop the Cloud SQL socket, and the instance is retired in `policy/retired.ts`, so the next `up` deletes it.
+3. **Switch**: copy again right before the `up`, then `database-url` takes Neon's connection string and Cloud Run and `deploy.yml` drop the Cloud SQL socket. The instance stays one release as a fallback, released in code (`policy/retired.ts`) with deletion protection off.
+4. **Delete**: the last change removes the instance's declaration, so the next `up` deletes it.
 
 ## PostHog (`posthog/`)
 

@@ -44,6 +44,8 @@ export type Release = "code" | "deleted" | "moved" | "unprotect";
 // secrets key (Google destroys its key versions; the key name stays). The
 // `next` and `nebius` stacks are destroyed whole, not here
 // (infra/README.md, "Retiring dev, next and nebius").
+// Cloud SQL's instance and database are released in code (index.ts): Neon
+// holds production's data now (infra/README.md, "Moving to Neon").
 export const RETIRED: Record<string, Release> = {
   "wovain-bootstrap::gcp:iam/workloadIdentityPool:WorkloadIdentityPool::gitlab":
     "unprotect",
@@ -80,7 +82,9 @@ export const RETIRED: Record<string, Release> = {
   "wovain::gcp:serviceaccount/account:Account::firebase-adminsdk": "deleted",
   "wovain::gcp:serviceaccount/account:Account::gitlab-ops": "unprotect",
   "wovain::gcp:serviceaccount/account:Account::web-runner-dev": "unprotect",
+  "wovain::gcp:sql/database:Database::wovain": "code",
   "wovain::gcp:sql/database:Database::wovain-dev": "unprotect",
+  "wovain::gcp:sql/databaseInstance:DatabaseInstance::postgres": "code",
   "wovain::gcp:storage/bucket:Bucket::apphosting-sources": "deleted",
   "wovain::gcp:storage/bucket:Bucket::media-dev": "unprotect",
   "wovain::github:index/repository:Repository::wovain": "moved",

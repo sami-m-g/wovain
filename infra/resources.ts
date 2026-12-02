@@ -41,10 +41,8 @@ export const secretWithValue = (
   return { secret, version };
 };
 
-// A Postgres instance for apps/web (packages/db), one per environment that
-// owns one. Public IP with no authorized networks: only the Cloud SQL Auth
-// Proxy reaches it, which Cloud Run's /cloudsql socket and `cloud-sql-proxy`
-// both use, authorized by IAM (roles/cloudsql.client).
+// Production's former Postgres, retiring (index.ts): Neon replaced it.
+// Deletion protection is off so the next change can delete it.
 export const postgresInstance = (
   logicalName: string,
   name: string,
@@ -55,13 +53,13 @@ export const postgresInstance = (
     logicalName,
     {
       databaseVersion: "POSTGRES_18",
-      deletionProtection: true,
+      deletionProtection: false,
       name,
       region,
       settings: {
         availabilityType: "ZONAL",
         backupConfiguration: { enabled: true, startTime: "07:00" },
-        deletionProtectionEnabled: true,
+        deletionProtectionEnabled: false,
         diskAutoresize: true,
         diskSize: 10,
         // Shared-core tiers need the Enterprise edition (Postgres 16+

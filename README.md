@@ -324,9 +324,9 @@ See the [Hackathons page](apps/fumadocs/content/docs/%28developers%29/hackathons
 
 Infrastructure is code in `infra/` and runs on Google Cloud, with Workload Identity Federation and no stored key:
 
-1. `pulumi up` applies `infra/` after a guarded, policy-checked preview (see [infra/README.md](infra/README.md#how-infra-changes-ship)): Cloud Run services `wovain-web` and `wovain-docs`, Cloud SQL Postgres `wovain`, Artifact Registry, Secret Manager, the wovain.com zone's records and domain mappings, Search Console verification, Resend's sending domain.
+1. `pulumi up` applies `infra/` after a guarded, policy-checked preview (see [infra/README.md](infra/README.md#how-infra-changes-ship)): Cloud Run services `wovain-web` and `wovain-docs`, Neon Postgres `wovain`, Artifact Registry, Secret Manager, the wovain.com zone's records and domain mappings, Search Console verification, Resend's sending domain.
 2. Both images are pushed to Artifact Registry.
-3. `drizzle-kit migrate` runs against Cloud SQL through `cloud-sql-proxy`.
+3. `drizzle-kit migrate` runs against Neon.
 4. `gcloud run deploy` rolls the images out.
 
 | Host | Serves |

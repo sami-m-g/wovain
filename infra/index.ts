@@ -117,27 +117,23 @@ const connectionsKey = new gcp.kms.CryptoKey(
   { protect: true }
 );
 
-// Production's Postgres (resources.ts), wovain's only instance.
-const sql = postgresInstance("postgres", "wovain", region, kept);
-const database = new gcp.sql.Database(
-  "wovain",
-  { instance: sql.name, name: "wovain" },
-  { protect: true }
-);
+// Cloud SQL, retiring (policy/retired.ts, "code"): production reads Neon
+// now, so the instance is kept one more release as a fallback, unprotected
+// and without deletion protection, and the next change deletes it.
+const sql = postgresInstance("postgres", "wovain", region, afterApis);
+new gcp.sql.Database("wovain", { instance: sql.name, name: "wovain" });
 // URL-safe, so it goes into DATABASE_URL as is.
 const dbPassword = new random.RandomPassword("postgres-wovain", {
   length: 32,
   special: false,
 });
-const dbUser = new gcp.sql.User("wovain", {
+new gcp.sql.User("wovain", {
   instance: sql.name,
   name: "wovain",
   password: dbPassword.result,
 });
 
-// Neon (neon.ts) takes over from Cloud SQL: created first, so the data is
-// copied in before DATABASE_URL points at it (infra/README.md, "Moving to
-// Neon").
+// Production's Postgres on Neon (neon.ts, infra/README.md "Moving to Neon").
 const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
 
 // Secrets the app reads, by Secret Manager id; the env variable is the id in
@@ -222,11 +218,10 @@ for (const id of secretIds) {
   }
 }
 
-// DATABASE_URL points at the socket Cloud Run mounts under /cloudsql;
-// `cloud-sql-proxy --unix-socket /cloudsql` makes the same path for migrations.
+// Neon's URL, over TLS; Cloud Run and deploy.yml's migrations both use it.
 const { secret: databaseUrl, version: databaseUrlVersion } = secretWithValue(
   "database-url",
-  pulumi.interpolate`postgresql://${dbUser.name}:${dbPassword.result}@localhost/${database.name}?host=/cloudsql/${sql.connectionName}`,
+  neonDb.url,
   kept
 );
 secrets.set("database-url", databaseUrl);
@@ -250,11 +245,7 @@ const runner = new gcp.serviceaccount.Account(
 );
 // cloudtrace.agent: Mastra's traces of runs and agents go to Cloud Trace
 // (packages/api/src/workflows/observability.ts).
-for (const role of [
-  "roles/cloudsql.client",
-  "roles/cloudtrace.agent",
-  "roles/logging.logWriter",
-]) {
+for (const role of ["roles/cloudtrace.agent", "roles/logging.logWriter"]) {
   new gcp.projects.IAMMember(`runner-${role.split("/")[1]}`, {
     member: runner.member,
     project,
@@ -343,7 +334,6 @@ const productionFrozen = config.getBoolean("freezeProduction") ?? true;
 
 // The image's own port (apps/web/Dockerfile).
 const service = cloudRunService("web", {
-  cloudSqlInstance: sql.connectionName,
   dependsOn: [...populated.values()],
   envs: [
     { name: "APP_ENV", value: "production" },
@@ -527,7 +517,6 @@ new gcp.serviceaccount.IAMMember("deployer-from-github", {
   serviceAccountId: deployer.name,
 });
 for (const role of [
-  "roles/cloudsql.client",
   "roles/run.developer",
   "roles/serviceusage.serviceUsageConsumer",
 ]) {
@@ -589,7 +578,6 @@ previewEnvironment(
 
 export const bucket = media.name;
 export const connectionsKeyName = connectionsKey.id;
-export const sqlConnectionName = sql.connectionName;
 export const neonProjectId = neonDb.project.id;
 
 // What the workflows read (`vars.<NAME>`), so nothing is set by hand. None is
@@ -605,7 +593,6 @@ deployEnvironments({
       DOCS_SERVICE: docsService.name,
       GCP_DEPLOY_SERVICE_ACCOUNT: deployer.email,
       GCP_IMAGE_REPOSITORY: imageRepository,
-      GCP_SQL_INSTANCE: sql.connectionName,
       SITE_URL: siteUrl,
       WEB_BUILD_ENV: buildEnv(prodSettings, mcpUrl),
       WEB_SERVICE: service.name,
