@@ -3,9 +3,8 @@
 // change only through a pull request whose checks pass (ci.yml), and
 // deploy.yml reaches Google Cloud through Workload Identity Federation as the
 // accounts in the Actions variables below: production from the `Production`
-// environment on the release branch, after approval; next.wovain.com from the
-// `next` environment on main (docs/adr/0004-release-branch.md); dev.wovain.com
-// from `dev`, and infra from `infrastructure`, both on main only.
+// environment on main, after approval (docs/adr/0004-release-branch.md), and
+// infra from `infrastructure`, on main only.
 //
 // Two stacks declare it. The repository itself (its settings, rulesets,
 // label and repository secret) is the `github` stack's (infra/github,
@@ -23,8 +22,8 @@ const GITHUB_ACTIONS_APP_ID = 15_368;
 
 type Variables = Record<string, pulumi.Input<string>>;
 
-// An environment only main may use. Google trusts each deploy account only
-// from its own environment (infra/dev.ts). With reviewerIds, a job in it
+// An environment only main may use. Google trusts each account only from
+// its own environment (infra/bootstrap). With reviewerIds, a job in it
 // also waits until one of those GitHub users approves the run.
 export const mainOnlyEnvironment = (
   name: string,
@@ -93,9 +92,8 @@ interface EnvironmentArgs {
   // Shared by every workflow and environment.
   variables: Variables;
   // Each deploy environment's own: where it deploys, and as whom.
-  // next.wovain.com's `next` environment is its own stack's (infra/next).
-  environments: { production: Variables; dev: Variables };
-  // The branch production deploys from, e.g. `release/transcend`.
+  environments: { production: Variables };
+  // The branch production deploys from: main.
   releaseBranch: string;
   // GitHub user ids who may approve a production deploy.
   releaseReviewerIds: number[];
@@ -120,14 +118,14 @@ export const repositorySettings = ({
       // and its branch is deleted.
       allowAutoMerge: true,
       deleteBranchOnMerge: true,
-      // What GitHub shows today (set for the hackathon judges, who use
-      // next.wovain.com); the first `up` keeps it rather than reverting it.
+      // What GitHub shows today; the first `up` keeps it rather than
+      // reverting it.
       description:
         "Qloo-powered agentic print-on-demand: Qloo's taste graph picks who a drop is for and what they love; Nemotron on Nebius designs and judges; Tavily checks the evidence; you approve Fourthwall products and a paused Meta campaign.",
       hasIssues: true,
       hasProjects: false,
       hasWiki: false,
-      homepageUrl: "https://next.wovain.com",
+      homepageUrl: "https://wovain.com",
       name: REPOSITORY,
       topics: [
         "devpost",
@@ -332,11 +330,9 @@ export const deployEnvironments = ({
     repository: REPOSITORY,
   });
 
-  // dev.wovain.com's environment: only main may use it, with no approval.
   // `infrastructure`, where production's `pulumi up` runs, is the `github`
   // stack's (infra/github), so its approval gate exists before production's
   // stack is ever applied.
-  const dev = mainOnlyEnvironment("dev", REPOSITORY);
   // What the workflows read as `vars.<NAME>`; none is a secret.
   for (const [variableName, value] of Object.entries(variables)) {
     new github.ActionsVariable(variableName, {
@@ -346,5 +342,4 @@ export const deployEnvironments = ({
     });
   }
   environmentVariables("production", production, environments.production);
-  environmentVariables("dev", dev, environments.dev);
 };

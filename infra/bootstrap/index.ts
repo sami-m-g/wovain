@@ -7,7 +7,6 @@ import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 
 import { githubInfrastructure } from "./github.ts";
-import { nextInfrastructure } from "./next.ts";
 import { pullRequestPreviews } from "./preview.ts";
 import { pulumiState } from "./state.ts";
 
@@ -22,8 +21,9 @@ const githubRepository = config.require("githubRepository");
 const githubRepositoryId = config.require("githubRepositoryId");
 const githubOwnerId = config.require("githubOwnerId");
 
-const { billingAccount, number: projectNumber } =
-  await gcp.organizations.getProject({ projectId: project });
+const { billingAccount } = await gcp.organizations.getProject({
+  projectId: project,
+});
 // Deleting or replacing any of these would cut CI off (infra/policy).
 const kept = { protect: true };
 const workloadIdentityUser = "roles/iam.workloadIdentityUser";
@@ -32,14 +32,12 @@ const state = pulumiState(project, region);
 const stackSecrets = state.stackSecrets.id;
 
 // GitHub Actions' OIDC tokens, from this repository's main branch, and from
-// its release branch in the `Production` environment only (production
-// deploys from the release branch, docs/adr/0004-release-branch.md): no pull
-// request, other branch or tag gets a Google token, and the release branch
-// can't reach `infrastructure`, `next` or `dev`. Each account trusts one
+// its release branch in the `Production` environment only: no pull request,
+// other branch or tag gets a Google token. Production deploys main
+// (`releaseBranch`, docs/adr/0004-release-branch.md). Each account trusts one
 // GitHub environment of the pool: gitlab-deploy `Production`
-// (infra/index.ts), wovain-deploy-next `next` and wovain-deploy-dev `dev`
-// (infra/dev.ts), and gitlab-infra `infrastructure` (below).
-const releaseBranch = config.get("releaseBranch") ?? "release/transcend";
+// (infra/index.ts) and gitlab-infra `infrastructure` (below).
+const releaseBranch = config.get("releaseBranch") ?? "main";
 const pool = new gcp.iam.WorkloadIdentityPool(
   "github",
   { displayName: "GitHub Actions", workloadIdentityPoolId: "github" },
@@ -128,23 +126,6 @@ const previews = pullRequestPreviews({
 });
 export const previewServiceAccount = previews.account;
 export const previewWorkloadIdentityProvider = previews.provider;
-
-// `pulumi up` of the next stack on every push to main (next.ts).
-const next = nextInfrastructure({
-  githubPool: pool.name,
-  keyRing: state.stackSecrets.keyRing,
-  project,
-  projectNumber,
-  region,
-  stateBucket: `${project}-pulumi-state`,
-});
-export const nextInfraServiceAccount = next.account;
-// Pull request previews of next decrypt its stack secrets too.
-new gcp.kms.CryptoKeyIAMMember("infra-preview-next-stack-secrets", {
-  cryptoKeyId: next.stackSecrets.id,
-  member: pulumi.interpolate`serviceAccount:${previews.account}`,
-  role: "roles/cloudkms.cryptoKeyDecrypter",
-});
 
 // `pulumi up` of the github stack on every push to main (github.ts).
 const githubStack = githubInfrastructure({

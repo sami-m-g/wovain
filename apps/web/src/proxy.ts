@@ -6,11 +6,11 @@ import type { NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { CONSENT_REGION_COOKIE, consentRegionFor } from "@/lib/consent";
 import { visitorCountry } from "@/lib/geo";
+import { apexRedirect } from "@/lib/host-redirect";
 
 const logRequest = evlogMiddleware();
 const localize = createIntlMiddleware(routing);
 
-const WWW_PREFIX = "www.";
 const PERMANENT_REDIRECT = 308;
 // Files, Next internals, OAuth metadata and the PostHog proxy (/ingest,
 // next.config.ts) keep their paths; pages get a locale.
@@ -51,16 +51,13 @@ const withConsentRegion = (request: NextRequest, response: NextResponse) => {
 };
 
 export const proxy = (request: NextRequest) => {
-  // www.wovain.com reaches this app through its own Cloud Run domain mapping,
-  // which can't redirect, so the app sends it to the apex: one origin for
-  // cookies, Better Auth's trusted origins and the OAuth issuer.
-  const host = request.headers.get("host") ?? "";
-  if (host.startsWith(WWW_PREFIX)) {
-    const target = new URL(
-      request.nextUrl.pathname,
-      `https://${host.slice(WWW_PREFIX.length)}`
-    );
-    target.search = request.nextUrl.search;
+  // www.wovain.com and nebius.wovain.com go to the apex (lib/host-redirect.ts).
+  const target = apexRedirect(
+    request.headers.get("host") ?? "",
+    request.nextUrl.pathname,
+    request.nextUrl.search
+  );
+  if (target !== undefined) {
     return NextResponse.redirect(target, PERMANENT_REDIRECT);
   }
   const { pathname } = request.nextUrl;

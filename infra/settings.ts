@@ -1,32 +1,25 @@
-// apps/web's settings and secrets as each stack hands them to its service
-// and its GitHub environment's image build: production and dev in the
-// `wovain` project (index.ts), next.wovain.com in `wovain-next` (next/).
-import * as pulumi from "@pulumi/pulumi";
-
-import { ResendApiKey } from "./resend.ts";
+// apps/web's settings as production's stack (index.ts) hands them to its
+// service and to the `Production` GitHub environment's image build.
+import type * as pulumi from "@pulumi/pulumi";
 
 interface Env {
   name: string;
   value: pulumi.Input<string>;
 }
 
-// The stack config key of a setting: production's plain, another
-// environment's in the same stack `<key>-<name>` (`emailFrom-dev`).
+// The stack config key of a setting (production's are plain).
 export type SettingKey = (base: string) => string;
 
-// Settings every environment of a stack shares. NEMOTRON_MODEL is the Nebius
-// model the agents call (`pulumi config set nemotronModel <id>`) and
-// FAL_IMAGE_MODEL the fal endpoint that draws (`falImageModel`).
-// Production still calls Graph v24.0; next and dev pass v26.0.
-export const PRODUCTION_GRAPH_VERSION = "v24.0";
-export const sharedSettings = (
-  config: pulumi.Config,
-  graphVersion: string = PRODUCTION_GRAPH_VERSION
-) => ({
+// Provider URLs and models. NEMOTRON_MODEL is the Nebius model the agents
+// call (`pulumi config set nemotronModel <id>`) and FAL_IMAGE_MODEL the fal
+// endpoint that draws (`falImageModel`). Graph v26.0, which main's code was
+// tested against on next.wovain.com.
+const GRAPH_VERSION = "v26.0";
+export const sharedSettings = (config: pulumi.Config) => ({
   FAL_IMAGE_MODEL: config.require("falImageModel"),
   // Meta's interest search for Qloo audience targeting
   // (packages/core/src/meta-interests.ts).
-  META_GRAPH_URL: `https://graph.facebook.com/${graphVersion}`,
+  META_GRAPH_URL: `https://graph.facebook.com/${GRAPH_VERSION}`,
   NEBIUS_BASE_URL: "https://api.tokenfactory.nebius.com/v1/",
   NEMOTRON_MODEL: config.require("nemotronModel"),
   NEMOTRON_VISION_MODEL: config.require("nemotronVisionModel"),
@@ -111,80 +104,3 @@ export const buildEnv = (settings: Record<string, string>, mcp: string) =>
       return `${name}=\`${value}\``;
     })
     .join("\n");
-
-// The provider secrets every non-production environment holds its own of
-// (`<id>-<name>` in Secret Manager, dev.ts), never production's. fal-key is
-// wovain's own fal key: voice commands transcribe on it, and designs draw
-// on it while the onboarding-wizard flag is on (`fal-key-next`);
-// wovain-allowed-emails is no longer read.
-// infra/README.md lists where each value comes from.
-const ENVIRONMENT_SECRET_IDS = [
-  "fal-key",
-  "google-client-secret",
-  "inngest-event-key",
-  "inngest-signing-key",
-  "meta-app-id",
-  "meta-app-secret",
-  "nebius-api-key",
-  "polar-access-token",
-  "polar-webhook-secret",
-  "posthog-secret-key",
-  "qloo-api-key",
-  "resend-api-key",
-  "tavily-api-key",
-  "telegram-bot-token",
-] as const;
-
-// Production's Resend domain and full-access key, with which Pulumi makes an
-// environment its own sending-only key for the same domain (resend.ts).
-interface ResendAdmin {
-  apiKey: pulumi.Input<string>;
-  domainId: pulumi.Input<string>;
-}
-
-// An environment's provider secret values, each from its stack secret
-// (`key(id)`), except Resend's key, which Pulumi creates.
-export const environmentSecrets = (
-  config: pulumi.Config,
-  key: SettingKey,
-  name: string,
-  resend: ResendAdmin | undefined
-) => {
-  const values: Record<string, pulumi.Input<string> | undefined> =
-    Object.fromEntries(
-      ENVIRONMENT_SECRET_IDS.map((id) => [id, config.getSecret(key(id))])
-    );
-  // As production's: a placeholder until `pnpm polar:seed` writes the
-  // endpoint's secret (POLAR_WEBHOOK_SECRET_ID=polar-webhook-secret-<name>).
-  if (values["polar-access-token"] !== undefined) {
-    values["polar-webhook-secret"] ??= pulumi.output("pending-polar-seed");
-  }
-  if (resend !== undefined) {
-    values["resend-api-key"] ??= new ResendApiKey(`resend-${name}`, {
-      apiKey: resend.apiKey,
-      domainId: resend.domainId,
-      name: `wovain ${name}`,
-    }).token;
-  }
-  return values;
-};
-
-// An environment's plain settings: the shared provider URLs; its APP_ENV
-// and Inngest app id; its own PostHog project's token; and its own Google
-// OAuth client next to its google-client-secret, without which the Google
-// button is hidden.
-export const environmentEnvs = (args: {
-  appEnv: "development" | "next";
-  googleClientId: string | undefined;
-  name: string;
-  posthogToken: pulumi.Input<string>;
-  shared: Record<string, string>;
-}): Env[] => [
-  ...Object.entries(args.shared).map(([name, value]) => ({ name, value })),
-  { name: "APP_ENV", value: args.appEnv },
-  { name: "INNGEST_APP_ID", value: `wovain-${args.name}` },
-  { name: "NEXT_PUBLIC_POSTHOG_KEY", value: args.posthogToken },
-  ...(args.googleClientId === undefined
-    ? []
-    : [{ name: "GOOGLE_CLIENT_ID", value: args.googleClientId }]),
-];

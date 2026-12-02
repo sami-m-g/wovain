@@ -5,9 +5,7 @@
 **A Qloo-powered agentic print-on-demand app for independent designers. Qloo finds who would buy and what else they love, Tavily finds why now and checks the evidence, NVIDIA Nemotron on Nebius Token Factory writes and judges the drop, and you approve the Fourthwall products and a paused Meta campaign.**
 
 - Video: https://youtu.be/s-vzNtS2V_U
-- Demo for the Nebius x NVIDIA Global AI Hackathon: https://nebius.wovain.com, a build frozen for judging. It runs the same code and Nemotron models as next.wovain.com.
-- Demo: https://next.wovain.com (the hackathon build; see [Demo login](#demo-login))
-- Production: https://wovain.com runs the 2026-10-27 build, frozen for another hackathon's judging until 2026-11-16. The features this README marks "on next" are not on it.
+- App: https://wovain.com, built from main (see [Demo login](#demo-login)). The hackathon demo hosts, nebius.wovain.com and next.wovain.com, are retired; nebius.wovain.com redirects here.
 - Docs: https://docs.wovain.com, or `apps/fumadocs` locally
 - License: [MIT](LICENSE)
 
@@ -21,9 +19,9 @@ wovain is apparel on demand for brands and big companies, starting with solo sel
 
 ## Demo login
 
-Judges share one ready account on [next.wovain.com](https://next.wovain.com):
+Judges share one ready account on [wovain.com](https://wovain.com):
 
-1. Open https://next.wovain.com/login.
+1. Open https://wovain.com/login.
 2. Sign in with `judges@wovain.com` and the password in the Devpost testing instructions.
 3. You land on the overview. Its **Start here** checklist shows what's left: the brand is set, and the agent drafts only (hidden products, paused campaigns) within a $5 daily spend cap.
 4. On **Billing**, redeem the judges' code from the Devpost testing instructions if the credits aren't there yet. It works only on this account and covers about 17 full drops.
@@ -41,7 +39,7 @@ A 3-minute path:
 
 ## Nemotron on Nebius Token Factory
 
-wovain calls NVIDIA Nemotron on Nebius Token Factory through its OpenAI-compatible endpoint (`NEBIUS_BASE_URL`, `https://api.tokenfactory.nebius.com/v1/`) with one key, `NEBIUS_API_KEY`. The app code holds no model ID. Each one is an env var that Pulumi sets per environment: `infra/next/Pulumi.next.yaml` for next.wovain.com, `infra/Pulumi.prod.yaml` for production and dev.
+wovain calls NVIDIA Nemotron on Nebius Token Factory through its OpenAI-compatible endpoint (`NEBIUS_BASE_URL`, `https://api.tokenfactory.nebius.com/v1/`) with one key, `NEBIUS_API_KEY`. The app code holds no model ID. Each one is an env var that Pulumi sets in `infra/Pulumi.prod.yaml`.
 
 ### Which model does what
 
@@ -213,7 +211,6 @@ Details: [Tavily](apps/fumadocs/content/docs/%28developers%29/integrations/tavil
 
 ## Limitations
 
-- **Two builds.** wovain.com stays on the 2026-10-27 build until 2026-11-16. Everything this README describes past that build runs on next.wovain.com only, behind flags that are on in development and next and off in production.
 - **Spend only through approvals.** Meta campaigns are staged paused. With `media-buying-live`, a campaign starts only when the merchant approves it inside their daily and monthly caps; the demo account's cap is $5 a day and its autonomy level drafts only. The ads optimizer proposes reallocations through the same queue and never moves money on its own.
 - **No mobile app yet.** The Expo app (#86) is not merged: its dependencies need a license exception for `react-native` and an OSV decision on the zod 3 that `@expo/cli` pulls in. Voice input works on the web only.
 - **Meta interest search is untested live.** wovain calls Graph `search?type=adinterest` with the app token. If Meta refuses it, the step fails visibly and the ad set keeps Qloo's ages and gender.
@@ -337,6 +334,6 @@ Infrastructure is code in `infra/` and runs on Google Cloud, with Workload Ident
 | `https://wovain.com` | apps/web (`www` redirects here) |
 | `https://mcp.wovain.com/api/mcp` | the MCP endpoint ChatGPT connects to |
 | `https://docs.wovain.com` | apps/fumadocs |
-| `https://next.wovain.com` | apps/web from main (`infra/next`), the hackathon demo |
+| `https://nebius.wovain.com` | redirects to wovain.com (the retired Nebius demo) |
 
 Secrets live in Secret Manager under kebab-case ids (`better-auth-secret` is `BETTER_AUTH_SECRET`). A secret gets a value from the stack config, `pulumi config set --secret <id>` in `infra/`, and Cloud Run mounts only the secrets that have one. Pulumi generates `database-url`, `better-auth-secret` and `token-encryption-key` itself. A local `pulumi up` needs the Site Verification scope: `gcloud auth application-default login --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/siteverification`. Logs are JSON lines on stdout (`apps/web/src/lib/cloud-logging.ts`): Cloud Logging parses them, and Error Reporting groups server errors under `wovain-web`.

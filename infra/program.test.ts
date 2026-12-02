@@ -81,58 +81,32 @@ test("the program registers every resource once, without throwing", async () => 
     "gcp:dns/recordSet:RecordSet::rsend-wovain-com-cname"
   );
   // GitHub is the primary repository: production declares its Production
-  // and dev environments and the Actions variables deploy.yml reads
-  // (docs/adr/0004-release-branch.md). next's environment is its own
-  // stack's (next/next.test.ts); the repository, its rulesets, label and
-  // secret, and the `infrastructure` environment production's `up` runs in,
-  // are the github stack's (github/github.test.ts).
+  // environment, which deploys main, and the Actions variables deploy.yml
+  // reads (docs/adr/0004-release-branch.md); the repository, its rulesets,
+  // label and secret, and the `infrastructure` environment production's
+  // `up` runs in, are the github stack's (github/github.test.ts).
   for (const urn of [
     "github:index/repositoryEnvironment:RepositoryEnvironment::production",
     "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy::production-release",
-    "github:index/repositoryEnvironment:RepositoryEnvironment::dev",
-    "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy::dev-main",
     "github:index/actionsVariable:ActionsVariable::GCP_WORKLOAD_IDENTITY_PROVIDER",
     "github:index/actionsEnvironmentVariable:ActionsEnvironmentVariable::production-GCP_DEPLOY_SERVICE_ACCOUNT",
-    "github:index/actionsEnvironmentVariable:ActionsEnvironmentVariable::dev-GCP_DEPLOY_SERVICE_ACCOUNT",
     "gcp:serviceaccount/iAMMember:IAMMember::deployer-from-github",
-    // dev deploys as its own account, never production's.
-    "gcp:serviceaccount/account:Account::deploy-dev",
-    "posthog:index/project:Project::project-dev",
+    // nebius.wovain.com stays mapped to production, which redirects it.
+    "gcp:cloudrun/domainMapping:DomainMapping::nebius-wovain-com",
   ]) {
     expect(registered).toContain(urn);
   }
-  // main never deploys production: GitHub's `production-main` policy is
-  // gone; production's deploy account has no grant on dev; and neither dev
-  // nor next mounts any of production's secrets: each has its own.
-  expect(registered).not.toContain(
-    "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy::production-main"
-  );
   // Two stacks never own one environment.
   expect(registered).not.toContain(
     "github:index/repositoryEnvironment:RepositoryEnvironment::infrastructure"
   );
-  for (const urn of [
-    "gcp:serviceaccount/iAMMember:IAMMember::deployer-acts-as-runner-dev",
-    "gcp:secretmanager/secretIamMember:SecretIamMember::deployer-database-url-dev",
-    "gcp:kms/cryptoKeyIAMMember:CryptoKeyIAMMember::runner-dev-connections",
-  ]) {
-    expect(registered).not.toContain(urn);
-  }
-  // next.wovain.com is its own stack (next/): nothing of it is declared
-  // here, so applying production's stack never touches it, and the reverse.
-  expect(registered.filter((r) => r.includes("next"))).toEqual([]);
-  for (const env of ["dev"]) {
-    for (const id of [
-      "inngest-event-key",
-      "inngest-signing-key",
-      "polar-access-token",
-      "nebius-api-key",
-    ]) {
-      expect(registered).toContain(
-        `gcp:secretmanager/secret:Secret::${id}-${env}`
-      );
-    }
-  }
+  // dev.wovain.com and next.wovain.com are retired (policy/retired.ts):
+  // nothing of them is declared, and nebius has no service of its own.
+  expect(
+    registered.filter((r) =>
+      /(?:-dev|::dev|next|web-nebius|dev-wovain-com)(?:-|$)/u.test(r)
+    )
+  ).toEqual([]);
   // Nothing GitLab is left: the project is read-only, so Pulumi must never
   // plan a change to it (infra/README.md, "Leaving GitLab").
   expect(

@@ -2,14 +2,13 @@ import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 import * as random from "@pulumi/random";
 
-import { appEnvironment } from "./dev.ts";
 import { configureDomain } from "./domains.ts";
 import type { ShopRecord } from "./domains.ts";
 import { previewEnvironment } from "./github-preview.ts";
 import { deployEnvironments } from "./github.ts";
 import { retainLegacy } from "./legacy.ts";
 import { polarPromoSecrets } from "./polar.ts";
-import { configurePostHog, environmentProject } from "./posthog/program.ts";
+import { configurePostHog } from "./posthog/program.ts";
 import { ResendDomain, ResendTracking, ResendVerification } from "./resend.ts";
 import {
   cloudRunService,
@@ -20,8 +19,6 @@ import {
 import {
   appSettings,
   buildEnv,
-  environmentEnvs,
-  environmentSecrets,
   settingEnvs,
   sharedSettings,
 } from "./settings.ts";
@@ -119,8 +116,7 @@ const connectionsKey = new gcp.kms.CryptoKey(
   { protect: true }
 );
 
-// Production's Postgres (resources.ts). dev.wovain.com has a database on it;
-// next.wovain.com is its own stack, with its own instance (next/).
+// Production's Postgres (resources.ts), wovain's only instance.
 const sql = postgresInstance("postgres", "wovain", region, kept);
 const database = new gcp.sql.Database(
   "wovain",
@@ -304,23 +300,15 @@ export const docsUrl = `https://docs.${domain}`;
 export const mcpUrl = `https://mcp.${domain}/api/mcp`;
 const serviceName = "wovain-web";
 
-// Settings production and dev share (settings.ts). next.wovain.com is its
-// own stack (next/).
+// Provider URLs and models (settings.ts), and apps/web's settings, from
+// the stack's config.
 const sharedEnvs = sharedSettings(config);
-// dev calls Graph v26.0 while production stays on v24.0 until the freeze ends.
-const devSharedEnvs = sharedSettings(config, "v26.0");
-// apps/web's per-environment settings: production's under plain keys, and
-// dev's under `<key>-dev` (`pulumi config set emailFrom-dev ...`), never
-// shared with production's.
 const prodSettings = appSettings(config, (key) => key);
-const devKey = (key: string) => `${key}-dev`;
-const devSettings = appSettings(config, devKey);
 
 // PostHog product analytics (apps/web/.env.schema, which has no default):
 // production's public project token (`pulumi config set posthogKey phc_...`),
 // at runtime and, through the `Production` environment's
-// NEXT_PUBLIC_POSTHOG_KEY Actions variable below, in the image build. dev and
-// next each have their own project (posthog/program.ts). Optional.
+// NEXT_PUBLIC_POSTHOG_KEY Actions variable below, in the image build. Optional.
 const posthogKey = config.get("posthogKey");
 const posthogEnv =
   posthogKey === undefined
@@ -340,15 +328,11 @@ const googleEnv =
 // is registered (`pulumi config set polarEnvironment production`).
 const polarEnvironment = config.require("polarEnvironment");
 
-// Production runs release/transcend (docs/adr/0004-release-branch.md), the
-// build judges saw at the Transcend deadline, until winners are announced
-// (about 2026-11-16). Until then no `pulumi up` from main may roll a new
+// While `wovain:freezeProduction` is on, no `pulumi up` rolls a new
 // production revision: wovain-web and wovain-docs keep their live template
-// (image, env, secrets, scaling), and only an approved deploy from the
-// release branch changes them. The live revision still reads
-// GITLAB_FEATURE_FLAGS_* and the GitLab OTLP settings, which the template
-// below no longer has. Set `wovain:freezeProduction false` (or delete this)
-// when main converges onto production.
+// (image, env, secrets, scaling). It held production at the Transcend
+// deadline build until the judging ended (docs/adr/0004-release-branch.md);
+// Pulumi.prod.yaml turns it off now that main deploys to production.
 const productionFrozen = config.getBoolean("freezeProduction") ?? true;
 
 // The image's own port (apps/web/Dockerfile).
@@ -458,45 +442,6 @@ const resendDomain =
         region: config.require("resendRegion"),
       });
 
-// dev.wovain.com (dev.ts), rolled out by hand or from the `dev` GitHub
-// environment, as its own deploy account. Its database stays on
-// production's instance.
-export const devUrl = `https://dev.${domain}`;
-const devPostHog = environmentProject("dev");
-const dev = appEnvironment({
-  afterApis,
-  deploy: { githubEnvironment: "dev", pool },
-  envs: [
-    ...environmentEnvs({
-      appEnv: "development",
-      googleClientId: config.get(devKey("googleClientId")),
-      name: "dev",
-      posthogToken: devPostHog.apiToken,
-      shared: devSharedEnvs,
-    }),
-    ...settingEnvs(devSettings),
-  ],
-  kept,
-  name: "dev",
-  project,
-  providerSecrets: environmentSecrets(
-    config,
-    devKey,
-    "dev",
-    resendDomain === undefined || resendApiKey === undefined
-      ? undefined
-      : { apiKey: resendApiKey, domainId: resendDomain.id }
-  ),
-  region,
-  sql,
-  url: devUrl,
-});
-
-const devDeploy = dev.deploy;
-if (devDeploy === undefined) {
-  throw new Error("dev needs its deploy account");
-}
-
 // wovain.com end to end (domains.ts). The few values no API hands out are
 // plain stack config keys: `pulumi config set <key> <value>` in infra/.
 const site = configureDomain({
@@ -520,7 +465,9 @@ const site = configureDomain({
     // The MCP endpoint's own host (mcpUrl): same service, its own resource.
     { host: `mcp.${domain}`, service: service.name },
     { host: `docs.${domain}`, service: docsService.name },
-    { host: `dev.${domain}`, service: dev.service.name },
+    // The Nebius hackathon's demo host, retired: apps/web redirects it to
+    // the apex (src/proxy.ts), so links in the submission still land.
+    { host: `nebius.${domain}`, service: service.name },
   ],
   shopRecords: config.getObject<ShopRecord[]>("shopDnsRecords") ?? [],
   siteOwnerEmail: config.get("siteOwnerEmail"),
@@ -646,17 +593,6 @@ export const sqlConnectionName = sql.connectionName;
 // stack's (infra/github).
 deployEnvironments({
   environments: {
-    // No workflow deploys dev yet; a dispatch from main in `dev` would.
-    dev: {
-      DATABASE_URL_SECRET: dev.databaseUrl.secretId,
-      GCP_DEPLOY_SERVICE_ACCOUNT: devDeploy.deployer.email,
-      GCP_IMAGE_REPOSITORY: devDeploy.imageRepository,
-      GCP_SQL_INSTANCE: dev.sql.connectionName,
-      NEXT_PUBLIC_POSTHOG_KEY: devPostHog.apiToken,
-      SITE_URL: devUrl,
-      WEB_BUILD_ENV: buildEnv(devSettings, `${devUrl}/api/mcp`),
-      WEB_SERVICE: dev.service.name,
-    },
     production: {
       DATABASE_URL_SECRET: databaseUrl.secretId,
       DOCS_SERVICE: docsService.name,
@@ -671,7 +607,7 @@ deployEnvironments({
         : { NEXT_PUBLIC_POSTHOG_KEY: posthogKey }),
     },
   },
-  releaseBranch: config.get("releaseBranch") ?? "release/transcend",
+  releaseBranch: config.get("releaseBranch") ?? "main",
   // Who approves a production deploy (GitHub user ids): the owner by default.
   releaseReviewerIds: config.getObject<number[]>("releaseReviewerIds") ?? [
     OWNER_GITHUB_ID,

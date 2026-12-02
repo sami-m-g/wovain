@@ -3,11 +3,10 @@
 //
 //   node infra/scripts/pulumi.ts preview infra [-- pulumi args]
 //   node infra/scripts/pulumi.ts up infra/bootstrap [-- pulumi args, e.g. --yes]
-//   node infra/scripts/pulumi.ts up infra/next
 //   node infra/scripts/pulumi.ts up infra/github
 //
 // Each directory holds one stack, the one `Pulumi.<stack>.yaml` names: `prod`
-// in infra/ and infra/bootstrap, `next` in infra/next, `github` in infra/github. A stack that isn't in
+// in infra/ and infra/bootstrap, `github` in infra/github. A stack that isn't in
 // the state yet previews from an empty state, and `up` creates it with the
 // stack file's secrets provider.
 //
