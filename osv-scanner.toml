@@ -86,3 +86,9 @@ ecosystem = "npm"
 name = "@pulumi/posthog"
 license.ignore = true
 reason = "Local SDK that `pulumi package add` generates in infra/sdks/posthog (file: dependency, not a registry package)"
+
+[[PackageOverrides]]
+ecosystem = "npm"
+name = "@pulumi/neon"
+license.ignore = true
+reason = "Local SDK that `pulumi package add` generates in infra/sdks/neon (file: dependency, not a registry package)"

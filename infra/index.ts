@@ -7,6 +7,7 @@ import type { ShopRecord } from "./domains.ts";
 import { previewEnvironment } from "./github-preview.ts";
 import { deployEnvironments } from "./github.ts";
 import { retainLegacy } from "./legacy.ts";
+import { neonDatabase } from "./neon.ts";
 import { polarPromoSecrets } from "./polar.ts";
 import { configurePostHog } from "./posthog/program.ts";
 import { ResendDomain, ResendTracking, ResendVerification } from "./resend.ts";
@@ -133,6 +134,11 @@ const dbUser = new gcp.sql.User("wovain", {
   name: "wovain",
   password: dbPassword.result,
 });
+
+// Neon (neon.ts) takes over from Cloud SQL: created first, so the data is
+// copied in before DATABASE_URL points at it (infra/README.md, "Moving to
+// Neon").
+const neonDb = neonDatabase(config.require("neonOrgId"), { protect: true });
 
 // Secrets the app reads, by Secret Manager id; the env variable is the id in
 // upper snake case. A secret gets a version from its stack config value
@@ -584,6 +590,7 @@ previewEnvironment(
 export const bucket = media.name;
 export const connectionsKeyName = connectionsKey.id;
 export const sqlConnectionName = sql.connectionName;
+export const neonProjectId = neonDb.project.id;
 
 // What the workflows read (`vars.<NAME>`), so nothing is set by hand. None is
 // a secret: deploy.yml gets Google credentials through Workload Identity
