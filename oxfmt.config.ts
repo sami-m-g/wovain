@@ -8,7 +8,7 @@ export default defineConfig({
   ignorePatterns: [
     ...(ultracite.ignorePatterns ?? []),
     ...vendorPatterns,
-    // Written by release-please and git-cliff.
+    // Release history, no longer written.
     "CHANGELOG.md",
   ],
 });

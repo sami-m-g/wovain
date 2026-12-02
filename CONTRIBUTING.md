@@ -39,10 +39,6 @@ Ultracite (Oxlint and Oxfmt) formats and lints the code. Run `pnpm exec ultracit
 
 Every change to `main` goes through a pull request that merges once its required checks pass; no approval is required. Direct pushes to `main` are not allowed.
 
-## Releases
-
-Releases are automatic. [release-please](https://github.com/googleapis/release-please) reads the conventional commits on `main`, keeps a release pull request with the next version and the [CHANGELOG](CHANGELOG.md) entry, and the maintainer merges it to publish a GitHub Release. Each release has a signed source archive and SLSA provenance (see SECURITY.md); verify a download with `gh attestation verify <file> --repo sami-m-g/wovain`.
-
 ## Licence
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

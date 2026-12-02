@@ -3,6 +3,4 @@ config:
   github:owner: sami-m-g
   github:token:
     secure: v1:uRg18LfYnBPGP8QV:W3VZMhtOyvpHmgNjroGwRxmXSg5cKESyDwy0n1gTXaLxV39R9YOUVZf2VS0PB2fRWbCCDRpbmj2zlV11HnCjcIV6MVEqeNR0zxtXbbmwE3aPdMtOdpb2h2rN4UPxyGhQmVPZEvNbNEPbvmnzjg==
-  wovain-github:release-please-token:
-    secure: v1:iRlM1oMEONtACXst:y2lCntWbvEmqH8Kq6FYRILRe9zmQasq8IKdpYttauwXVNyFIvf7zbMMrUynETk0gnZ6UbDqcQYkTILE/bbxBqqAEMdb64CGBgNzhM4rvO5vOCS8NSwPc1dJn/D59gyvm+UfwdydKDNDr27fvOg==
 encryptedkey: CiQAmvsEjp6fi/c5PN5k1QERgqLVvzb0NYtwtVMZa/ttGwHawF0SSQDbnX24w6jwwVrUEOR02xeGbzmHOBzfjzBjEtrJrTvaoftqpxbelT/y6hWBk1wdTpu2ojrKVdU1PlapTP5mZVukv4nc4gwRsGs=

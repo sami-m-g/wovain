@@ -25,7 +25,6 @@ const config = new pulumi.Config();
 
 repositorySettings({
   gitguardianApiKey: config.getSecret("gitguardian-api-key"),
-  releasePleaseToken: config.getSecret("release-please-token"),
 });
 // Google trusts infra-github only from jobs in this environment, on main.
 mainOnlyEnvironment("github-infrastructure", REPOSITORY);
