@@ -18,7 +18,7 @@ config:
     secure: v1:y0Y5ig9R/HPr4Oms:6zh1pn0Jr5IPnHHY62YmwbtXsdi62pQ+G7LJluEpvku2sOc4xdbwV8piF31wDUvLbEt6F6jKnpUxLH1FO2q2NvsY5MZYictQJlLGP5ivoANNOeaWdOz3MNepLmGBgi7WDDtKjLWC
   github:owner: sami-m-g
   github:token:
-    secure: v1:kfWUuhyMSjRr+uV5:2WLDTnEniORUTKMBTAj8e/4ygwTqshwhdaCF6CTPtj5qlz60+n6nYZQA+Vq6BkselOmvcl0E09ePrNs8yXp8/wBS0gB3fdI/gyt8gFNpLnvMUiu/j8Y2Q5J2HEKLN0Cw105ymPQzV8FIv57eWA==
+    secure: v1:46qDipm+p2KEGOZT:55eTTWvS75701arENI4jSFHW8OrKb3Nfx+R6P7DgliAaXkJ5kx0vducEkWUevnmKDTGS0zyEknbjgBGnlGfZoG3b95Wj1wlcmZVNF3e9bu9LXxqSfxbzwAK7PNHQdpZCT6BhpSTdwYWsTDIvJw==
   wovain:workos-api-key:
     secure: v1:GkJevW0f0siZ/dXe:Rb9jTdS6z1EOfGI99TAwMR3th9vBOBw/dj5symnyMlGvFBv51sIj6dcl/XQZHh85ViDFhHDOzMG/l/H2SnQQFhag6FIGlEgHjUiFUk+0ZF6ai7KIANvxbNRZdQsWx2xQQCdA
   wovain:nebius-api-key:
