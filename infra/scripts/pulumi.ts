@@ -197,6 +197,12 @@ const localCopy = () => {
   return env;
 };
 
+// Every preview and up reads the live resources first: Cloud Run's image and
+// traffic are CI's (resources.ts ignores them), so without a refresh the
+// engine would send back the values the state last saw, rolling production
+// back to an old image and revisions.
+const refresh = ["--refresh"];
+
 const policyArgs = [
   "--cwd",
   cwd,
@@ -240,7 +246,7 @@ const reportFailure = (stdout: string, status: number) => {
 const previewJson = (args: string[]) => {
   const result = spawnSync(
     "pulumi",
-    ["preview", ...policyArgs, ...args, "--json"],
+    ["preview", ...policyArgs, ...refresh, ...args, "--json"],
     {
       encoding: "utf-8",
       env: previewEnv,
@@ -255,7 +261,7 @@ const previewJson = (args: string[]) => {
 };
 
 if (command === "preview" && !extra.includes("--json")) {
-  execFileSync("pulumi", ["preview", ...policyArgs, ...extra], {
+  execFileSync("pulumi", ["preview", ...policyArgs, ...refresh, ...extra], {
     env: previewEnv,
     stdio: "inherit",
   });
@@ -283,7 +289,7 @@ if (command === "preview" && !extra.includes("--json")) {
     initStack(process.env);
   }
   migrateState(process.env);
-  execFileSync("pulumi", ["up", ...policyArgs, ...extra], {
+  execFileSync("pulumi", ["up", ...policyArgs, ...refresh, ...extra], {
     stdio: "inherit",
   });
 }
