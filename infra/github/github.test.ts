@@ -13,9 +13,8 @@ pulumi.runtime.setAllConfig(
   {
     ...config,
     "github:token": "placeholder",
-    "wovain-github:gitguardian-api-key": "placeholder",
   },
-  ["github:token", "wovain-github:gitguardian-api-key"]
+  ["github:token"]
 );
 
 const registered: string[] = [];
@@ -48,7 +47,6 @@ test("the github program declares the repository's own resources only", async ()
       "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates::wovain",
       MAIN,
       "github:index/issueLabel:IssueLabel::dependencies",
-      "github:index/actionsSecret:ActionsSecret::GITGUARDIAN_API_KEY",
       "github:index/workflowRepositoryPermissions:WorkflowRepositoryPermissions::wovain",
       "github:index/repositoryEnvironment:RepositoryEnvironment::github-infrastructure",
       "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy::github-infrastructure-main",

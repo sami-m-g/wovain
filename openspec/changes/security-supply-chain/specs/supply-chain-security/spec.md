@@ -83,17 +83,17 @@ Publishing a GitHub Release SHALL attach a CycloneDX SBOM.
 
 ### Requirement: Secrets are scanned in commits
 
-The GitGuardian GitHub App SHALL scan the commits of every push and pull request. A false positive SHALL be ignored only through the `gitguardian-ignore` workflow, with a reason and a justification that its run records. The workflow's GitGuardian token SHALL have only the `incidents:write` scope and SHALL be an Actions secret declared in `infra/github.ts` from a stack secret.
+GitHub's secret scanning SHALL scan the repository, with push protection on, and `infra/github.ts` SHALL declare both.
 
-#### Scenario: Secret committed
+#### Scenario: Secret pushed
 
-- **WHEN** a commit contains a detectable secret
-- **THEN** the `GitGuardian Security Checks` check fails
+- **WHEN** a push contains a known provider's token
+- **THEN** push protection refuses the push
 
-#### Scenario: Placeholder flagged
+#### Scenario: Other secret found
 
-- **WHEN** GitGuardian flags a placeholder that is not a real secret
-- **THEN** a maintainer runs `gitguardian-ignore` on main with the incident id, a reason and a justification, and the run summary records who ignored it and why
+- **WHEN** secret scanning finds a secret in the repository
+- **THEN** it opens an alert in the repository's Security tab
 
 ### Requirement: Vulnerabilities are reported privately
 

@@ -71,12 +71,6 @@ export const environmentVariables = (
 // The repository both stacks address by name.
 export const REPOSITORY = "wovain";
 
-interface SettingsArgs {
-  // GitGuardian's incidents:write token (.github/workflows/gitguardian-ignore.yml),
-  // from the `gitguardian-api-key` stack secret. Left out, no secret is declared.
-  gitguardianApiKey?: pulumi.Input<string> | undefined;
-}
-
 interface EnvironmentArgs {
   // Shared by every workflow and environment.
   variables: Variables;
@@ -88,9 +82,9 @@ interface EnvironmentArgs {
   releaseReviewerIds: number[];
 }
 
-// The repository, its default branch's ruleset, the
-// Dependabot label and the repository secret: the `github` stack's.
-export const repositorySettings = ({ gitguardianApiKey }: SettingsArgs) => {
+// The repository, its default branch's ruleset and the Dependabot label:
+// the `github` stack's.
+export const repositorySettings = () => {
   // Adopted with `pulumi import` (infra/README.md), never deleted: protected
   // and retained, so removing it from the program or `pulumi up` can't
   // remove the repository.
@@ -111,6 +105,12 @@ export const repositorySettings = ({ gitguardianApiKey }: SettingsArgs) => {
       hasWiki: false,
       homepageUrl: "https://wovain.com",
       name: REPOSITORY,
+      // GitHub's secret scanning, the repository's one secret scan, with push
+      // protection: a push that carries a known provider's token is refused.
+      securityAndAnalysis: {
+        secretScanning: { status: "enabled" },
+        secretScanningPushProtection: { status: "enabled" },
+      },
       topics: [
         "devpost",
         "fal-ai",
@@ -185,16 +185,6 @@ export const repositorySettings = ({ gitguardianApiKey }: SettingsArgs) => {
     name: "dependencies",
     repository: repository.name,
   });
-
-  // The one repository secret: GitGuardian's token. It is a stack secret, so
-  // Pulumi keeps it encrypted in state; only gitguardian-ignore reads it.
-  if (gitguardianApiKey !== undefined) {
-    new github.ActionsSecret("GITGUARDIAN_API_KEY", {
-      plaintextValue: gitguardianApiKey,
-      repository: repository.name,
-      secretName: "GITGUARDIAN_API_KEY",
-    });
-  }
   return repository;
 };
 

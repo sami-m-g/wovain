@@ -1,7 +1,7 @@
 # Dependency and license checks. dependency-review judges what a pull request
 # adds (vulnerabilities, licenses); licenses is the whole tree of both
 # lockfiles (OSV-Scanner, exceptions in osv-scanner.toml). Secrets in commits
-# are the GitGuardian GitHub App's check (`GitGuardian Security Checks`).
+# are GitHub's secret scanning and push protection (infra/github.ts).
 name: supply-chain
 
 on:

@@ -16,7 +16,7 @@ The policy pack (`policy/index.ts`) is mandatory in every preview and `up`:
 
 ## GitHub
 
-`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, the `GITGUARDIAN_API_KEY` secret, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
+`github.ts` declares the repository in two stacks. The `github` stack (`github/`, below) owns the repository itself (adopted, protected and retained), its merge settings (auto-merge on, branch deleted on merge), Dependabot alerts and security updates, the `dependencies` label, and a ruleset on the default branch: no deletion, no force-push, changes only through a pull request (no approval required) whose `verify` and `infra` checks from `.github/workflows/ci.yml` and `dependency-review` from `supply-chain.yml` passed. No one may bypass the ruleset. Production's stack owns every GitHub environment a workflow or Google's trust uses, and the Actions variables `.github/workflows/deploy.yml` reads, since they name its Google resources:
 
 | Environment | Deployment branches | Approval | Google trusts in it |
 | --- | --- | --- | --- |
@@ -25,17 +25,9 @@ The policy pack (`policy/index.ts`) is mandatory in every preview and `up`:
 
 `deploy.yml` uses `Production`, and `infra.yml`'s production `up` uses `infrastructure`. The `github` stack declares `infrastructure` (`github/index.ts`), so its approval gate is applied on every push to main, not with frozen production: a job that names an environment GitHub doesn't have creates it with no protection, which is how a dispatch on 2026-10-30 ran production's `up` unapproved. Each is declared so Google's trust in it can't be claimed by an environment made by hand. Neither existed on GitHub except `Production` (made by Vercel's integration; GitHub creates or updates an environment by name, so Pulumi adopts it as is). If one already exists when you apply, adopt it instead of recreating it, for example `pulumi import --cwd infra --stack prod github:index/repositoryEnvironment:RepositoryEnvironment infrastructure wovain:infrastructure` (the id is `<repository>:<environment>`). The repository-level `Preview` environment (Vercel's) is not used and not managed.
 
-### GitGuardian
+### Secret scanning
 
-The GitGuardian GitHub App scans every push and pull request for secrets (the `GitGuardian Security Checks` check); there is no ggshield job, so the scan needs no key in the repository. Installing the App on sami-m-g/wovain is the one step outside Pulumi: neither the GitHub nor a GitGuardian Pulumi provider can install a GitHub App. It is already installed; if it is ever removed, reinstall it from the GitGuardian dashboard (Integrations, GitHub) for this repository only.
-
-False positives (a placeholder CI key, a test fixture) are ignored with `.github/workflows/gitguardian-ignore.yml`: run it on main with the incident id, a reason and a justification, and the run is the audit record. Never ignore a real secret: revoke it, then resolve the incident. `.gitguardian.yaml` holds the ignored paths for ggshield run locally (`ggshield secret scan`).
-
-The workflow reads the repository's one secret, `GITGUARDIAN_API_KEY`. Set it as a stack secret of the `github` stack and Pulumi writes it as the Actions secret (`github.ts` declares it only when the stack secret is set). Create a service account token in the GitGuardian dashboard (API, Service accounts) with only the `incidents:write` scope, then run `pulumi config set --secret --cwd infra/github --stack github gitguardian-api-key`, which prompts for the token so it never lands in your shell history. Don't set it by hand in the repository's settings.
-
-The repository's variables are `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PROJECT_ID`, `GCP_REGION` and `DOCS_SITE_URL`. Each deploy environment has `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_IMAGE_REPOSITORY`, `DATABASE_URL_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `SITE_URL` and `WEB_SERVICE`, and `Production` also has `DOCS_SERVICE`. See "Releases" below.
-
-Production's provider authenticates with its `github:token` stack secret: a fine-grained token for sami-m-g/wovain with read and write on Administration, Environments and Variables (run `pulumi config set --secret --cwd infra --stack prod github:token`, which prompts for the token).
+GitHub's secret scanning and push protection (`github.ts`, `securityAndAnalysis`) are the repository's one secret scan: a push that carries a known provider's token is refused, and other findings are alerts in the Security tab.
 
 ### Auto-merge
 
@@ -51,7 +43,7 @@ Its token is a fine-grained personal access token (github.com/settings/personal-
 
 - Name `wovain-pulumi-github`, resource owner `sami-m-g`, expiration 90 days.
 - Repository access: only select repositories, `sami-m-g/wovain`.
-- Repository permissions: Administration read and write (the repository's settings, rulesets, environments, Dependabot alerts and security fixes, deploy keys), Secrets read and write (`GITGUARDIAN_API_KEY`), Issues read and write (the `dependencies` label), and Metadata read (always on). Nothing else, and no account permissions.
+- Repository permissions: Administration read and write (the repository's settings, rulesets, environments, Dependabot alerts and security fixes, deploy keys), Issues read and write (the `dependencies` label), and Metadata read (always on). Nothing else, and no account permissions.
 
 Set it up once, as a project owner, after `bootstrap/` is applied (it creates the key and `infra-github`):
 

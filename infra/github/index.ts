@@ -1,6 +1,6 @@
 // The GitHub repository sami-m-g/wovain (../github.ts, repositorySettings):
 // its merge settings (auto-merge, branch deleted on merge), the main
-// ruleset, the Dependabot label and the GitGuardian secret, plus
+// ruleset, secret scanning and the Dependabot label, plus
 // the `github-infrastructure` environment this stack's own CI job runs in
 // (infra/bootstrap/github.ts).
 //
@@ -11,7 +11,7 @@
 // deletes them (infra/README.md, "The github stack").
 //
 // Its one credential is its own `github:token` stack secret: a fine-grained
-// token for sami-m-g/wovain with Administration, Secrets and Issues
+// token for sami-m-g/wovain with Administration and Issues
 // (infra/README.md).
 import * as pulumi from "@pulumi/pulumi";
 
@@ -23,9 +23,7 @@ import {
 
 const config = new pulumi.Config();
 
-repositorySettings({
-  gitguardianApiKey: config.getSecret("gitguardian-api-key"),
-});
+repositorySettings();
 // Google trusts infra-github only from jobs in this environment, on main.
 mainOnlyEnvironment("github-infrastructure", REPOSITORY);
 // Production's `pulumi up` (.github/workflows/infra.yml, `up`): Google trusts
