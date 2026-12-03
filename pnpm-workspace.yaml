@@ -65,7 +65,7 @@ catalog:
   embla-carousel-react: ^8.6.0
   evlog: ^2.33.1
   lru-cache: ^11.5.3
-  next: ^16.4.3
+  next: ^16.4.5
   next-intl: ^4.14.9
   "@varlock/nextjs-integration": 1.2.5
   drizzle-kit: 1.0.0-rc.5
