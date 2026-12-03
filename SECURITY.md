@@ -26,4 +26,4 @@ Only the current `main` branch and the version running on wovain.com are support
 
 ## How the repository is checked
 
-Dependency review (vulnerable dependencies), a license check, GitGuardian (secrets, its GitHub App) and OpenSSF Scorecard run in GitHub Actions. The deployed container images are signed by digest. See `.github/workflows`.
+Dependency review (vulnerable dependencies), a license check and OpenSSF Scorecard run in GitHub Actions, and GitHub's secret scanning with push protection refuses pushes that carry a known secret. The deployed container images are signed by digest. See `.github/workflows`.
