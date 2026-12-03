@@ -2,5 +2,5 @@ secretsprovider: gcpkms://projects/wovain/locations/us-central1/keyRings/pulumi/
 config:
   github:owner: sami-m-g
   github:token:
-    secure: v1:uRg18LfYnBPGP8QV:W3VZMhtOyvpHmgNjroGwRxmXSg5cKESyDwy0n1gTXaLxV39R9YOUVZf2VS0PB2fRWbCCDRpbmj2zlV11HnCjcIV6MVEqeNR0zxtXbbmwE3aPdMtOdpb2h2rN4UPxyGhQmVPZEvNbNEPbvmnzjg==
+    secure: v1:2D0EfGnOwppzcRey:dS3yRr1d7fkf7ROFCeOo1BG7pdFRBJGSOzYNQMeLVO2KcTxB4afdpEpdsYOsIPhrz/hh0t40sbBSK0If4h6AjiORBCL6ICC++/80/y+bzsb4CAnxlUuc6/nGPHuIcmJUiJguXXltWG7yDG18ew==
 encryptedkey: CiQAmvsEjp6fi/c5PN5k1QERgqLVvzb0NYtwtVMZa/ttGwHawF0SSQDbnX24w6jwwVrUEOR02xeGbzmHOBzfjzBjEtrJrTvaoftqpxbelT/y6hWBk1wdTpu2ojrKVdU1PlapTP5mZVukv4nc4gwRsGs=
