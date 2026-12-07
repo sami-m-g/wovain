@@ -42,19 +42,19 @@
     "infra:up": "node infra/scripts/pulumi.ts up infra"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@commitlint/types": "^21.2.3",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
     "@fission-ai/openspec": "catalog:",
     "@types/node": "catalog:",
     "@wovain/config": "workspace:*",
-    "knip": "^6.43.0",
+    "knip": "^6.49.0",
     "lefthook": "latest",
-    "oxfmt": "^0.74.0",
-    "oxlint": "^1.86.0",
-    "turbo": "^2.11.7",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "turbo": "^2.11.13",
     "typescript": "catalog:",
-    "ultracite": "8.0.1",
+    "ultracite": "8.3.2",
     "varlock": "catalog:"
   },
   "engines": {
