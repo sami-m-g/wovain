@@ -33,7 +33,7 @@ kpis:
 
   - id: sign-up-to-run
     name: Sign-ups that start a run
-    why: Activation; a merchant who never starts a run never sells.
+    why: Activation; a merchant who never starts a run never sells. Guarded at fewer than 5 sign-ups.
     unit: ratio
     direction: up
     target: 0.5
@@ -41,11 +41,11 @@ kpis:
     source:
       kind: posthog
       query: >-
-        SELECT uniqIf(person_id, event = 'run_started') / nullIf(uniqIf(person_id, event = 'sign_up'), 0) AS value FROM events WHERE properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
+        SELECT if(uniqIf(person_id, event = 'sign_up') < 5, 1, uniqIf(person_id, event = 'run_started') / uniqIf(person_id, event = 'sign_up')) AS value FROM events WHERE event IN ('sign_up', 'run_started') AND properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
 
   - id: run-to-campaign
     name: Merchants whose run reaches a campaign
-    why: The whole flow working end to end, from run to design, product and ad.
+    why: The whole flow working end to end, from run to design, product and ad. Guarded at fewer than 5 merchants.
     unit: ratio
     direction: up
     target: 0.3
@@ -53,7 +53,7 @@ kpis:
     source:
       kind: posthog
       query: >-
-        SELECT uniqIf(person_id, event = 'campaign_created') / nullIf(uniqIf(person_id, event = 'run_started'), 0) AS value FROM events WHERE properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
+        SELECT if(uniqIf(person_id, event = 'run_started') < 5, 1, uniqIf(person_id, event = 'campaign_created') / uniqIf(person_id, event = 'run_started')) AS value FROM events WHERE event IN ('run_started', 'campaign_created') AND properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
 
   - id: client-errors
     name: Browser exceptions per 1,000 pageviews
@@ -93,7 +93,7 @@ kpis:
 
   - id: merchant-rating
     name: Run rating from merchants (1 to 5)
-    why: What merchants say about a run, from the "Run rating" survey.
+    why: What merchants say about a run, from the "Run rating" survey. Guarded at fewer than 5 responses.
     unit: stars
     direction: up
     target: 4
@@ -101,7 +101,7 @@ kpis:
     source:
       kind: posthog
       query: >-
-        SELECT avg(toFloat(properties.$survey_response_rating)) AS value FROM events WHERE event = 'survey sent' AND properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
+        SELECT if(count() < 5, 5, avg(toFloat(properties.$survey_response_rating))) AS value FROM events WHERE event = 'survey sent' AND properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
 
   - id: llm-cost-per-run
     name: Nemotron cost per run
@@ -115,9 +115,10 @@ kpis:
       query: >-
         SELECT sum(toFloat(properties.$ai_total_cost_usd)) / nullIf(uniq(properties.$ai_trace_id), 0) AS value FROM events WHERE event = '$ai_generation' AND properties.environment = 'production' AND timestamp > now() - INTERVAL {windowDays} DAY
 
-  # The next three guard against small samples: each query returns 1 (on
-  # target) until enough merchants or runs exist, so they stay quiet at low
-  # volume. Their windows are part of the definition, not {windowDays}.
+  # Guarded KPIs (this one, sign-up-to-run, run-to-campaign, merchant-rating,
+  # run-success-rate and design-approval-rate) return an on-target value until
+  # enough merchants, runs or responses exist, so they stay quiet at low
+  # volume. This one's window is part of its definition, not {windowDays}.
   - id: activation-cohort
     name: Last week's sign-ups that started a run
     why: Activation of a matured cohort (sign-ups 7 to 14 days old), the North Star's input; guarded at fewer than 5 sign-ups.
