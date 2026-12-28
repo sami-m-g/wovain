@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Pinned by digest; Dependabot (docker) bumps the tag and digest together
-FROM node:26-slim@sha256:e4db4c914bf8ad241bd24804fc25d272d89bad97e68cdc8a1414862790a02c39 AS base
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Node 25+ no longer bundles corepack; npm ci installs it from docker/corepack's
@@ -43,7 +43,7 @@ WORKDIR /varlock
 COPY docker/varlock/package.json docker/varlock/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
-FROM node:26-slim@sha256:e4db4c914bf8ad241bd24804fc25d272d89bad97e68cdc8a1414862790a02c39 AS runner
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
